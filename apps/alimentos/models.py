@@ -4,7 +4,7 @@ from django.conf import settings
 
 class Alimento(models.Model):
     id = models.AutoField(primary_key=True)
-    nombre = models.CharField(max_length=100)
+    nombre = models.CharField(max_length=100,unique=True)
     stock = models.DecimalField(max_digits=10, decimal_places=2, default=0)  # ej: 99999999.99
     estado = models.BooleanField(default=True)
 

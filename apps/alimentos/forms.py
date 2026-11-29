@@ -6,6 +6,34 @@ from django.db import transaction
 from .models import Alimento, Movimientos_alimentos
 
 
+class SumarStockForm(forms.Form):
+    cantidad = forms.DecimalField(
+        label="Cantidad a sumar (kg)",
+        min_value=Decimal("0.01"),
+        max_digits=10,
+        decimal_places=2,
+        error_messages={
+            "required": "Ingresa una cantidad.",
+            "min_value": "La cantidad debe ser mayor que cero.",
+        },
+        widget=forms.NumberInput(attrs={
+            "class": "form-control",
+            "min": "0.01",
+            "step": "0.01",
+            "placeholder": "Ej: 25.00",
+        }),
+    )
+    motivo = forms.CharField(
+        label="Motivo (opcional)",
+        max_length=200,
+        required=False,
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "placeholder": "Ej: Compra de alimento",
+        }),
+    )
+
+
 class AlimentoForm(forms.ModelForm):
     motivo = forms.CharField(
         max_length=200,

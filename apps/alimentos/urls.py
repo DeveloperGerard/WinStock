@@ -11,4 +11,5 @@ urlpatterns = [
     path("editar/<int:alimento_id>/", views.modificar_alimentos, name="modificar_alimentos"),
     path("deshabilitar/<int:alimento_id>/", views.desabilitar_alimentos, name="deshabilitar_alimentos"),
     path("stock/", views.quedastock, name="quedastock"),
+    path("stock/<int:alimento_id>/sumar/", views.sumar_stock, name="sumar_stock"),
 ]
