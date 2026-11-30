@@ -20,6 +20,16 @@ class LoginForm(AuthenticationForm):
     def clean_username(self):
         return normalizar_rut(self.cleaned_data["username"])
 
+    def get_invalid_login_error(self):
+        user = Funcionario.objects.filter(
+            rut=self.cleaned_data.get("username"), is_active=False
+        ).first()
+        if user and user.check_password(self.cleaned_data.get("password")):
+            return forms.ValidationError(
+                "Lo sentimos, tu cuenta está desactivada. Contacta con un administrador."
+            )
+        return super().get_invalid_login_error()
+
 
 class RegistroForm(UserCreationForm):
     """Registro público: el rol lo asigna el sistema (funcionario), nunca el usuario."""
