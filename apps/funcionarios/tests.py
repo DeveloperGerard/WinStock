@@ -67,11 +67,11 @@ class LoginCredentialErrorsTests(TestCase):
         responses = [
             self.client.post(
                 url,
-                {"username": "11111111-1", "password": "Clave-incorrecta-2026!"},
+                {"username": "login-prueba@example.com", "password": "Clave-incorrecta-2026!"},
             ),
             self.client.post(
                 url,
-                {"username": "12345678-5", "password": "Clave-Segura-2026!"},
+                {"username": "inexistente@example.com", "password": "Clave-Segura-2026!"},
             ),
         ]
 

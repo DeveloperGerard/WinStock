@@ -2,27 +2,27 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from .models import Funcionario
-from core.validators import normalizar_rut  # ajusta la ruta a donde tengas normalizar_rut
+from core.validators import normalizar_rut
 from apps.inventarios.models import Inventario
 
 
 class LoginForm(AuthenticationForm):
-    """Inicio de sesión solo con RUT + contraseña (USERNAME_FIELD = 'rut')."""
+    """Inicio de sesión con correo electrónico y contraseña."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["username"].label = "RUT"
+        self.fields["username"].label = "Correo electrónico"
         self.fields["username"].widget.attrs.update(
-            placeholder="12.345.678-9", autocomplete="username"
+            placeholder="correo@ejemplo.cl", autocomplete="email"
         )
         self.fields["password"].widget.attrs.update(placeholder="••••••••")
 
     def clean_username(self):
-        return normalizar_rut(self.cleaned_data["username"])
+        return Funcionario.objects.normalize_email(self.cleaned_data["username"])
 
     def get_invalid_login_error(self):
         user = Funcionario.objects.filter(
-            rut=self.cleaned_data.get("username"), is_active=False
+            email=self.cleaned_data.get("username"), is_active=False
         ).first()
         if user and user.check_password(self.cleaned_data.get("password")):
             return forms.ValidationError(
