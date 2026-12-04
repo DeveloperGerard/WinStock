@@ -1,4 +1,4 @@
-const STATIC_CACHE_NAME = 'winstock-static-v8';
+const STATIC_CACHE_NAME = 'winstock-static-v10';
 const PAGES_CACHE_NAME = 'winstock-pages-v5';
 const OFFLINE_URL = '/static/pwa/offline.html';
 const SNAPSHOT_PAGES = [
@@ -15,6 +15,8 @@ const ALLOWED_PAGE_PATHS = new Set(SNAPSHOT_PAGES.map(([path]) => path));
 const CURRENT_CACHE_NAMES = new Set([STATIC_CACHE_NAME, PAGES_CACHE_NAME]);
 const STATIC_ASSETS = [
   OFFLINE_URL,
+  '/static/base.css',
+  '/static/js/idle-logout.js',
   '/static/style.css',
   '/static/css/inicio.css',
   '/static/alimentos/alimentos.css',

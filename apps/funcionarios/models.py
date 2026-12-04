@@ -30,7 +30,7 @@ class Funcionario(AbstractUser):
     is_active, date_joined (username se elimina abajo).
     """
 
-    # AbstractUser trae "username" (único y obligatorio); aquí se inicia sesión con el RUT
+    # AbstractUser trae "username"; se reemplaza por la autenticación con email
     username = None
 
     # required fields
@@ -46,8 +46,8 @@ class Funcionario(AbstractUser):
                             null=True, blank=True)
 
     # configuraciones extra
-    USERNAME_FIELD = "rut"  # identificador (user login)
-    REQUIRED_FIELDS = ["first_name", "last_name", "email"]
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = ["rut", "first_name", "last_name"]
 
     objects = FuncionarioManager()
 

@@ -1,9 +1,11 @@
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 
-from .forms import AlimentoForm
-from .models import Alimento
+from .forms import AlimentoForm, SumarStockForm
+from .models import Alimento, Movimientos_alimentos
 from apps.inventarios.acceso import inventario_requerido
 
 
@@ -71,4 +73,31 @@ def quedastock(request):
     return render(request, "alimentos/lista_alimentos.html", {
         "alimentos": alimentos,
         "offline_snapshot": request.GET.get("offline_snapshot") == "1",
+    })
+
+
+@login_required(login_url="funcionarios:iniciarSesion")
+def sumar_stock(request, alimento_id):
+    alimento = get_object_or_404(Alimento, pk=alimento_id)
+    form = SumarStockForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            alimento = get_object_or_404(
+                Alimento.objects.select_for_update(), pk=alimento_id
+            )
+            cantidad = form.cleaned_data["cantidad"]
+            alimento.stock += cantidad
+            alimento.save(update_fields=["stock"])
+            Movimientos_alimentos.objects.create(
+                alimento=alimento,
+                cantidad=cantidad,
+                usuario=request.user,
+                motivo=form.cleaned_data["motivo"],
+            )
+        messages.success(request, f"Se sumaron {cantidad} kg a {alimento.nombre}.")
+        return redirect("alimentos:quedastock")
+
+    return render(request, "alimentos/sumar_stock.html", {
+        "alimento": alimento,
+        "form": form,
     })
