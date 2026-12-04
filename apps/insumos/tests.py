@@ -4,15 +4,26 @@ from unittest.mock import Mock, patch
 
 from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
-from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test import RequestFactory, TestCase
 from django.urls import resolve, reverse
 
 from .views import InsumoDeleteView, crear_insumo, lista_insumos
 from apps.funcionarios.models import Funcionario
+from apps.inventarios.models import Inventario
 from .models import Insumo
 
 
-class ListaInsumosTests(SimpleTestCase):
+class ListaInsumosTests(TestCase):
+    def setUp(self):
+        self.user = Funcionario.objects.create_user(
+            rut="11111111-1",
+            password="test1234",
+            first_name="Test",
+            last_name="Usuario",
+            email="filtro-insumos@example.com",
+        )
+        self.user.inventarios.add(Inventario.objects.get(clave="insumos"))
+
     def test_offline_snapshot_hides_actions_and_filters(self):
         request = RequestFactory().get("/insumos/", {"offline_snapshot": "1"})
         request.user = AnonymousUser()
@@ -35,7 +46,7 @@ class ListaInsumosTests(SimpleTestCase):
 
     def test_selected_category_filters_inventory(self):
         request = RequestFactory().get("/insumos/", {"categoria": "3"})
-        request.user = SimpleNamespace(is_authenticated=True)
+        request.user = self.user
         categoria = object()
 
         with (
@@ -55,17 +66,25 @@ class ListaInsumosTests(SimpleTestCase):
         self.assertTrue(render.call_args.args[2]["categoria_seleccionada"])
 
 
-class CrearInsumoViewTests(SimpleTestCase):
+class CrearInsumoViewTests(TestCase):
     def setUp(self):
         self.factory = RequestFactory()
         self.url = reverse("insumos:crear")
+        self.user = Funcionario.objects.create_user(
+            rut="22222222-2",
+            password="test1234",
+            first_name="Test",
+            last_name="Usuario",
+            email="crear-insumos@example.com",
+        )
+        self.user.inventarios.add(Inventario.objects.get(clave="insumos"))
 
     @patch("apps.insumos.views.InsumoForm")
     def test_valid_post_saves_and_redirects_to_inventory(self, form_class):
         form = form_class.return_value
         form.is_valid.return_value = True
         request = self.factory.post(self.url, {"nombre": "Filtro hidráulico"})
-        request.user = SimpleNamespace(is_authenticated=True)
+        request.user = self.user
 
         response = crear_insumo(request)
 
@@ -81,7 +100,7 @@ class CrearInsumoViewTests(SimpleTestCase):
         form = form_class.return_value
         form.is_valid.return_value = False
         request = self.factory.post(self.url, {})
-        request.user = SimpleNamespace(is_authenticated=True)
+        request.user = self.user
 
         response = crear_insumo(request)
 
@@ -90,16 +109,24 @@ class CrearInsumoViewTests(SimpleTestCase):
         self.assertContains(response, "Registrar insumo")
 
 
-class InsumoDeleteViewTests(SimpleTestCase):
+class InsumoDeleteViewTests(TestCase):
     def setUp(self):
         self.factory = RequestFactory()
         self.uuid = uuid.uuid4()
         self.url = reverse("insumos:eliminar", kwargs={"uuid": self.uuid})
         self.insumo = SimpleNamespace(nombre="Filtro hidráulico", delete=Mock())
+        self.user = Funcionario.objects.create_user(
+            rut="33333333-3",
+            password="test1234",
+            first_name="Test",
+            last_name="Usuario",
+            email="borrar-insumos@example.com",
+        )
+        self.user.inventarios.add(Inventario.objects.get(clave="insumos"))
 
     def test_get_displays_confirmation_without_deleting(self):
         request = self.factory.get(self.url)
-        request.user = SimpleNamespace(is_authenticated=True)
+        request.user = self.user
 
         with patch.object(InsumoDeleteView, "get_object", return_value=self.insumo):
             response = InsumoDeleteView.as_view()(request, uuid=self.uuid)
@@ -110,7 +137,7 @@ class InsumoDeleteViewTests(SimpleTestCase):
 
     def test_post_deletes_and_redirects_to_inventory(self):
         request = self.factory.post(self.url)
-        request.user = SimpleNamespace(is_authenticated=True)
+        request.user = self.user
 
         with patch.object(InsumoDeleteView, "get_object", return_value=self.insumo):
             response = InsumoDeleteView.as_view()(request, uuid=self.uuid)
@@ -132,6 +159,7 @@ class InsumoTextInjectionTests(TestCase):
             last_name="Prueba",
             email="insumo-xss@example.com",
         )
+        funcionario.inventarios.add(Inventario.objects.get(clave="insumos"))
         self.client.force_login(funcionario)
 
     def test_script_in_insumo_name_is_html_escaped(self):

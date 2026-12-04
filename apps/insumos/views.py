@@ -2,6 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
 from django.views.generic import DeleteView, UpdateView
 from django.views.decorators.http import require_POST
 from django.db import transaction
@@ -55,6 +56,7 @@ def crear_insumo(request):
 
     return render(request, "insumos/crear_insumo.html", {"form": form})
 
+@method_decorator(inventario_requerido("insumos"), name="dispatch")
 class InsumoUpdateView(LoginRequiredMixin, UpdateView):
     model = Insumo
     form_class = InsumoForm
@@ -64,6 +66,7 @@ class InsumoUpdateView(LoginRequiredMixin, UpdateView):
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
 
+@method_decorator(inventario_requerido("insumos"), name="dispatch")
 class InsumoDeleteView(LoginRequiredMixin, DeleteView):
     model = Insumo
     template_name = "insumos/insumo_confirm_delete.html"

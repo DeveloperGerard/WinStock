@@ -1,13 +1,13 @@
-from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 
 from .forms import AlimentoForm
 from .models import Alimento
+from apps.inventarios.acceso import inventario_requerido
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_requerido("alimentos")
 def crearalimentos(request):
     offline_snapshot = request.GET.get("offline_snapshot") == "1"
     if request.method == "POST":
@@ -31,13 +31,13 @@ def crearalimentos(request):
     )
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_requerido("alimentos")
 def Editaralimentos(request):
     alimentos = Alimento.objects.order_by("nombre")
     return render(request, "alimentos/editar_alimentos.html", {"alimentos": alimentos})
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_requerido("alimentos")
 @require_POST
 def desabilitar_alimentos(request, alimento_id):
     alimento = get_object_or_404(Alimento, pk=alimento_id)
@@ -47,7 +47,7 @@ def desabilitar_alimentos(request, alimento_id):
     return redirect("alimentos:editar_alimentos")
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_requerido("alimentos")
 def modificar_alimentos(request, alimento_id):
     alimento = get_object_or_404(Alimento, pk=alimento_id)
     form = AlimentoForm(
@@ -65,7 +65,7 @@ def modificar_alimentos(request, alimento_id):
     )
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_requerido("alimentos")
 def quedastock(request):
     alimentos = Alimento.objects.filter(estado=True).order_by("nombre")
     return render(request, "alimentos/lista_alimentos.html", {

@@ -4,6 +4,7 @@ from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import resolve, reverse
 
 from apps.funcionarios.models import Funcionario
+from apps.inventarios.models import Inventario
 from apps.alimentos.models import Alimento
 from apps.raciones.models import Detalle_racion, Racion_diaria
 from .models import Lote
@@ -35,6 +36,10 @@ class LoteRegistrationTests(TestCase):
             last_name="Prueba",
             email="lote-prueba@example.com",
         )
+        funcionario.inventarios.add(
+            Inventario.objects.get(clave="lotes"),
+            Inventario.objects.get(clave="alimentos"),
+        )
         self.client.force_login(funcionario)
 
     def test_valid_lote_is_created_and_available_for_rations(self):
@@ -59,6 +64,10 @@ class LoteEditHistoryTests(TestCase):
             first_name="Usuario",
             last_name="Prueba",
             email="lote-edicion@example.com",
+        )
+        funcionario.inventarios.add(
+            Inventario.objects.get(clave="lotes"),
+            Inventario.objects.get(clave="alimentos"),
         )
         self.client.force_login(funcionario)
         alimento = Alimento.objects.create(nombre="Avena", stock="50.00")
@@ -111,6 +120,7 @@ class LoteTextInjectionTests(TestCase):
             last_name="Prueba",
             email="lote-xss@example.com",
         )
+        funcionario.inventarios.add(Inventario.objects.get(clave="lotes"))
         self.client.force_login(funcionario)
 
     def test_script_in_lote_name_is_html_escaped(self):

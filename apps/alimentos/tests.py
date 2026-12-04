@@ -6,6 +6,7 @@ from django.urls import reverse
 from .forms import AlimentoForm
 from .models import Alimento
 from apps.funcionarios.models import Funcionario
+from apps.inventarios.models import Inventario
 from apps.lotes_ganado.models import Lote
 from apps.raciones.models import Detalle_racion, Racion_diaria
 
@@ -37,6 +38,10 @@ class AlimentosViewsTests(TestCase):
             first_name="Test",
             last_name="Usuario",
             email="test@example.com",
+        )
+        funcionario.inventarios.add(
+            Inventario.objects.get(clave="alimentos"),
+            Inventario.objects.get(clave="lotes"),
         )
         self.client.force_login(funcionario)
 
@@ -133,6 +138,7 @@ class AlimentosCsrfTests(TestCase):
             last_name="Prueba",
             email="csrf-alimentos@example.com",
         )
+        funcionario.inventarios.add(Inventario.objects.get(clave="alimentos"))
         self.client = Client(enforce_csrf_checks=True)
         self.client.force_login(funcionario)
 
@@ -173,6 +179,10 @@ class AlimentoManagementHistoryTests(TestCase):
             first_name="Usuario",
             last_name="Prueba",
             email="alimento-historial@example.com",
+        )
+        funcionario.inventarios.add(
+            Inventario.objects.get(clave="alimentos"),
+            Inventario.objects.get(clave="lotes"),
         )
         self.client.force_login(funcionario)
         self.alimento = Alimento.objects.create(nombre="Avena", stock="20.00")
@@ -234,6 +244,7 @@ class AlimentoTextInjectionTests(TestCase):
             last_name="Prueba",
             email="alimento-xss@example.com",
         )
+        funcionario.inventarios.add(Inventario.objects.get(clave="alimentos"))
         self.client.force_login(funcionario)
 
     def test_sql_and_script_text_is_stored_as_text_and_html_escaped(self):

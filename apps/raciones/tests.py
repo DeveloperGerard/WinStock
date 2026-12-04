@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from apps.alimentos.models import Alimento, Movimientos_alimentos
 from apps.funcionarios.models import Funcionario
+from apps.inventarios.models import Inventario
 from apps.lotes_ganado.models import Lote
 from .forms import DetalleRacionForm
 from apps.raciones.models import Detalle_racion, Racion_diaria
@@ -44,6 +45,10 @@ class RacionesOfflineViewTests(TestCase):
             last_name="Usuario",
             email="test@example.com",
         )
+        funcionario.inventarios.add(
+            Inventario.objects.get(clave="alimentos"),
+            Inventario.objects.get(clave="lotes"),
+        )
         self.client.force_login(funcionario)
 
     def test_offline_snapshot_route_returns_read_only_history(self):
@@ -67,6 +72,10 @@ class RacionesStockViewTests(TestCase):
             first_name="Test",
             last_name="Usuario",
             email="test@example.com",
+        )
+        funcionario.inventarios.add(
+            Inventario.objects.get(clave="alimentos"),
+            Inventario.objects.get(clave="lotes"),
         )
         self.client.force_login(funcionario)
         self.alimento = Alimento.objects.create(nombre="Avena", stock="10.00")
@@ -118,6 +127,10 @@ class RacionesCsrfTests(TestCase):
             last_name="Prueba",
             email="csrf-raciones@example.com",
         )
+        funcionario.inventarios.add(
+            Inventario.objects.get(clave="alimentos"),
+            Inventario.objects.get(clave="lotes"),
+        )
         self.client = Client(enforce_csrf_checks=True)
         self.client.force_login(funcionario)
         self.alimento = Alimento.objects.create(nombre="Avena", stock="10.00")
@@ -153,6 +166,10 @@ class RepeatedFoodDetailsTests(TestCase):
             first_name="Usuario",
             last_name="Prueba",
             email="racion-repetida@example.com",
+        )
+        funcionario.inventarios.add(
+            Inventario.objects.get(clave="alimentos"),
+            Inventario.objects.get(clave="lotes"),
         )
         self.client.force_login(funcionario)
         self.alimento = Alimento.objects.create(nombre="Avena", stock="50.00")
