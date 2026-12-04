@@ -26,3 +26,8 @@ class InsumoForm(forms.ModelForm):
             "nombre": forms.TextInput(attrs={"placeholder": "Ej.: Filtro hidráulico"}),
             "cantidad": forms.NumberInput(attrs={"step": "1"}),
         }
+
+
+class UsoInsumoForm(forms.Form):
+    cantidad = forms.IntegerField(min_value=1)
+    motivo = forms.CharField(max_length=100, required=False)

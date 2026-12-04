@@ -10,7 +10,7 @@ from openpyxl.utils import get_column_letter
 from apps.alimentos.models import Alimento, Movimientos_alimentos
 from apps.funcionarios.decorators import rol_requerido
 from apps.funcionarios.models import Funcionario
-from apps.insumos.models import Categoria, Insumo
+from apps.insumos.models import Categoria, Insumo, MovimientoInsumo
 from datetime import datetime, timedelta
 from decimal import Decimal
 from django.core.paginator import Paginator
@@ -229,7 +229,7 @@ def _rango_fechas(request):
     return desde, hasta
 
 
-def obtener_movimientos(desde, hasta, alimento_id="", tipo="", motivo=""):
+def obtener_movimientos_alimentos(desde, hasta, alimento_id="", tipo="", motivo=""):
     qs = (
         Movimientos_alimentos.objects
         .select_related("alimento", "usuario")
@@ -258,13 +258,13 @@ def obtener_movimientos(desde, hasta, alimento_id="", tipo="", motivo=""):
 
 
 @rol_requerido("adm")
-def movimientos(request):
+def movimientos_alimentos(request):
     desde, hasta = _rango_fechas(request)
     alimento_id = request.GET.get("alimento", "").strip()
     tipo = request.GET.get("tipo", "").strip()
     motivo = request.GET.get("motivo", "").strip()
 
-    qs, resumen = obtener_movimientos(desde, hasta, alimento_id, tipo, motivo)
+    qs, resumen = obtener_movimientos_alimentos(desde, hasta, alimento_id, tipo, motivo)
 
     if request.GET.get("export") == "xlsx":
         return exportar_movimientos(qs, resumen, desde, hasta)
@@ -273,7 +273,7 @@ def movimientos(request):
     params.pop("page", None)
     params.pop("export", None)
 
-    return render(request, "reportes/movimientos.html", {
+    return render(request, "reportes/movimientos_alimentos.html", {
         "page_obj": Paginator(qs, 50).get_page(request.GET.get("page")),
         "resumen": resumen,
         "alimentos": Alimento.objects.order_by("nombre"),
@@ -329,5 +329,113 @@ def exportar_movimientos(qs, resumen, desde, hasta):
     )
     response["Content-Disposition"] = (
         f'attachment; filename="movimientos-winstock-{desde:%Y%m%d}-{hasta:%Y%m%d}.xlsx"'
+    )
+    return response
+
+
+def obtener_movimientos_insumos(desde, hasta, insumo_id="", tipo="", motivo=""):
+    qs = (
+        MovimientoInsumo.objects
+        .select_related("responsable")
+        .filter(fecha__date__range=(desde, hasta))
+    )
+    if insumo_id.isdigit():
+        qs = qs.filter(insumo_id=int(insumo_id))
+    if tipo == "entradas":
+        qs = qs.filter(tipo=MovimientoInsumo.Tipo.INGRESO)
+    elif tipo == "salidas":
+        qs = qs.filter(tipo=MovimientoInsumo.Tipo.USO)
+    if motivo:
+        qs = qs.filter(motivo__icontains=motivo)
+ 
+    # Se agrupa por nombre y unidad guardados en cada movimiento, así los
+    # insumos eliminados siguen apareciendo y nunca se mezclan unidades distintas.
+    resumen = (
+        qs.order_by()
+        .values("insumo_nombre", "unidad")
+        .annotate(
+            entradas=Sum("cantidad", filter=Q(tipo=MovimientoInsumo.Tipo.INGRESO), default=0),
+            salidas=Sum("cantidad", filter=Q(tipo=MovimientoInsumo.Tipo.USO), default=0),
+        )
+        .order_by("insumo_nombre")
+    )
+    resumen = [{**r, "neto": r["entradas"] - r["salidas"]} for r in resumen]
+    return qs.order_by("-fecha", "-id"), resumen
+ 
+ 
+@rol_requerido("adm")
+def movimientos_insumos(request):
+    desde, hasta = _rango_fechas(request)
+    insumo_id = request.GET.get("insumo", "").strip()
+    tipo = request.GET.get("tipo", "").strip()
+    motivo = request.GET.get("motivo", "").strip()
+ 
+    qs, resumen = obtener_movimientos_insumos(desde, hasta, insumo_id, tipo, motivo)
+ 
+    if request.GET.get("export") == "xlsx":
+        return exportar_movimientos_insumos(qs, resumen, desde, hasta)
+ 
+    params = request.GET.copy()
+    params.pop("page", None)
+    params.pop("export", None)
+ 
+    return render(request, "reportes/movimientos_insumos.html", {
+        "page_obj": Paginator(qs, 50).get_page(request.GET.get("page")),
+        "resumen": resumen,
+        "insumos": Insumo.objects.order_by("nombre"),
+        "desde": desde, "hasta": hasta,
+        "insumo_seleccionado": insumo_id,
+        "tipo": tipo, "motivo": motivo,
+        "querystring": params.urlencode(),
+        "fecha_generacion": timezone.localtime(),
+    })
+
+def exportar_movimientos_insumos(qs, resumen, desde, hasta):
+    ahora = timezone.localtime()
+    movimientos_lista = list(qs)
+ 
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Resumen"
+    ws["A1"] = "WINSTOCK · Movimientos de insumos"
+    ws["A1"].font = Font(size=16, bold=True, color=COLOR_PRIMARIO)
+    ws["A2"] = f"Período: {desde:%d/%m/%Y} al {hasta:%d/%m/%Y}"
+    ws["A3"] = f"Generado el {ahora:%d/%m/%Y %H:%M}"
+    ws["A3"].font = Font(italic=True, color="666666")
+    ws.column_dimensions["A"].width = 40
+    ws.sheet_view.showGridLines = False
+ 
+    # No se suma la columna Cantidad: los insumos tienen unidades distintas.
+    _crear_hoja(
+        wb, "Movimientos",
+        ["Fecha", "Insumo", "Tipo", "Cantidad", "Unidad", "Stock resultante", "Motivo", "Usuario"],
+        [
+            [
+                timezone.localtime(m.fecha).replace(tzinfo=None),
+                m.insumo_nombre,
+                m.get_tipo_display(),
+                m.cantidad if m.tipo == MovimientoInsumo.Tipo.INGRESO else -m.cantidad,
+                m.unidad,
+                m.stock_resultante,
+                m.motivo or "",
+                m.responsable.full_name,
+            ]
+            for m in movimientos_lista
+        ],
+    )
+    _crear_hoja(
+        wb, "Por insumo",
+        ["Insumo", "Unidad", "Entradas", "Salidas", "Saldo neto"],
+        [[r["insumo_nombre"], r["unidad"], r["entradas"], r["salidas"], r["neto"]] for r in resumen],
+    )
+ 
+    buffer = BytesIO()
+    wb.save(buffer)
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = (
+        f'attachment; filename="movimientos-insumos-winstock-{desde:%Y%m%d}-{hasta:%Y%m%d}.xlsx"'
     )
     return response

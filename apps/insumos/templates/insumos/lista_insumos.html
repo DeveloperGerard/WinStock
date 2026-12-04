@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% load l10n %}
 
 {% block title %}Insumos{% endblock %}
 {% block page_title %}Insumos{% endblock %}
 {% block extra_head %}
+  {{ block.super }}
   {% if offline_snapshot %}<meta name="winstock-offline-snapshot" content="true">{% endif %}
 {% endblock %}
 
@@ -19,14 +21,30 @@
       <p class="text-secondary mb-0">Insumos para maquinaria del predio.</p>
     </div>
     {% if not offline_snapshot %}
-    <a class="btn btn-ws" href="{% url 'insumos:crear' %}" data-solo-online>
-      <i class="bi bi-plus-lg me-1"></i>Registrar insumo
-    </a>
+    <div>
+      <a class="btn btn-ws" href="{% url 'insumos:crear' %}" data-solo-online>
+        <i class="bi bi-plus-lg me-1"></i>Registrar insumo
+      </a>
+      <a class="btn btn-outline-ws" href="{% url 'insumos:movimientos' %}">
+        <i class="bi bi-clock-history me-1"></i>Historial
+      </a>
+    </div>
     {% endif %}
   </div>
 
-  <!-- Filtro -->
   {% if not offline_snapshot %}
+  <!-- Ayuda: cómo usar un insumo -->
+  <div class="alert alert-info alert-dismissible fade show d-flex align-items-start gap-2 small" role="note">
+    <i class="bi bi-info-circle-fill mt-1"></i>
+    <div>
+      <strong>¿Usaste un insumo?</strong>
+      Presiona <span class="badge text-bg-dark"><i class="bi bi-dash-circle me-1"></i>Usar</span>
+      en su fila, indica la cantidad y se descontará del stock.
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+  </div>
+
+  <!-- Filtro -->
   <div class="card mb-3">
     <div class="card-body p-3">
       <form method="get" id="insumos-filtro" class="row g-3 align-items-end" data-solo-online>
@@ -76,10 +94,23 @@
               <td class="text-nowrap">
                 <span class="fw-semibold">{{ insumo.cantidad }}</span>
                 <span class="text-secondary small">{{ insumo.get_unidad_display }}</span>
+                {% if insumo.cantidad == 0 %}
+                  <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle ms-1">Sin stock</span>
+                {% endif %}
               </td>
               {% if not offline_snapshot %}
               <td class="pe-3">
                 <div class="d-flex justify-content-end gap-2 text-nowrap">
+                  <button type="button" class="btn btn-ws btn-sm"
+                          data-bs-toggle="modal" data-bs-target="#usarModal"
+                          data-url="{% url 'insumos:usar' insumo.uuid %}"
+                          data-nombre="{{ insumo.nombre }}"
+                          data-disponible="{{ insumo.cantidad|unlocalize }}"
+                          data-unidad="{{ insumo.get_unidad_display }}"
+                          data-solo-online
+                          {% if insumo.cantidad == 0 %}disabled{% endif %}>
+                    <i class="bi bi-dash-circle me-1"></i>Usar
+                  </button>
                   <a class="btn btn-outline-ws btn-sm" href="{% url 'insumos:editar' insumo.uuid %}" data-solo-online>
                     <i class="bi bi-pencil me-1"></i>Editar
                   </a>
@@ -92,8 +123,7 @@
             </tr>
           {% empty %}
             <tr>
-              <td colspan="{% if offline_snapshot %}3{% else %}4{% endif %}" class="text-center text-secondary py-4"
-                  class="text-center text-secondary py-4">
+              <td colspan="{% if offline_snapshot %}3{% else %}4{% endif %}" class="text-center text-secondary py-4">
                 {% if categoria_seleccionada %}
                   No hay insumos en esta categoría.
                 {% else %}
@@ -109,8 +139,76 @@
 
 </div>
 
+{% if not offline_snapshot %}
+<!-- Ventana para descontar un insumo -->
+<div class="modal fade" id="usarModal" tabindex="-1" aria-labelledby="usarModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" id="usar-form" data-solo-online>
+      {% csrf_token %}
+      <div class="modal-header">
+        <h2 class="modal-title h5 fw-semibold" id="usarModalLabel">Usar insumo</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">
+          Vas a descontar stock de <strong id="usar-nombre"></strong>.
+          Disponible: <strong id="usar-disponible"></strong>.
+        </p>
+
+        <div class="mb-3">
+          <label for="usar-cantidad" class="form-label fw-medium">Cantidad a usar</label>
+          <div class="input-group">
+            <input type="number" class="form-control" id="usar-cantidad" name="cantidad"
+                   min="1" step="1" inputmode="numeric" required>
+            <span class="input-group-text" id="usar-unidad"></span>
+          </div>
+        </div>
+
+        <div>
+          <label for="usar-motivo" class="form-label fw-medium">¿En qué se usó? <span class="text-secondary fw-normal">(opcional)</span></label>
+          <input type="text" class="form-control" id="usar-motivo" name="motivo"
+                 maxlength="100" placeholder="Ej: Mantención del tractor">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-ws" data-solo-online>
+          <i class="bi bi-dash-circle me-1"></i>Descontar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 <script>
   // Aplica el estilo de Bootstrap al select que genera Django.
   document.querySelectorAll('#insumos-filtro select').forEach((el) => el.classList.add('form-select'));
+
+  // Rellena la ventana "Usar insumo" con los datos de la fila que se presionó.
+  (function () {
+    const modal = document.getElementById('usarModal');
+    if (!modal) return;
+    const form = document.getElementById('usar-form');
+    const nombre = document.getElementById('usar-nombre');
+    const disponible = document.getElementById('usar-disponible');
+    const unidad = document.getElementById('usar-unidad');
+    const cantidad = document.getElementById('usar-cantidad');
+    const motivo = document.getElementById('usar-motivo');
+
+    modal.addEventListener('show.bs.modal', (event) => {
+      const boton = event.relatedTarget;
+      if (!boton) return;
+      form.action = boton.dataset.url;
+      nombre.textContent = boton.dataset.nombre;
+      disponible.textContent = boton.dataset.disponible + ' ' + boton.dataset.unidad;
+      unidad.textContent = boton.dataset.unidad;
+      cantidad.max = boton.dataset.disponible;
+      cantidad.value = '';
+      motivo.value = '';
+    });
+
+    modal.addEventListener('shown.bs.modal', () => cantidad.focus());
+  })();
 </script>
 {% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Movimientos de insumos{% endblock %}
+{% block page_title %}Reportes{% endblock %}
+
+{% block content %}
+<div class="container-xl px-0">
+
+  <!-- Encabezado -->
+  <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-3 mb-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Movimientos de insumos</h1>
+      <p class="text-secondary mb-0">
+        <i class="bi bi-clock me-1"></i>Del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}
+        · generado el {{ fecha_generacion|date:"d/m/Y H:i" }}
+      </p>
+    </div>
+    <a class="btn btn-ws align-self-start" data-solo-online
+       href="?{% if querystring %}{{ querystring }}&amp;{% endif %}export=xlsx">
+      <i class="bi bi-file-earmark-excel me-1"></i>Exportar Excel
+    </a>
+  </div>
+
+  {% include "reportes/_tabs.html" with tab="movimientos_insumos" %}
+
+  <!-- Filtros -->
+  <div class="card mb-4">
+    <div class="card-body p-3 p-md-4">
+      <form method="get" class="row g-3 align-items-end" data-solo-online>
+        <div class="col-6 col-md-3 col-xl-2">
+          <label for="mi-desde" class="form-label fw-medium">Desde</label>
+          <input id="mi-desde" type="date" name="desde" value="{{ desde|date:'Y-m-d' }}" class="form-control">
+        </div>
+        <div class="col-6 col-md-3 col-xl-2">
+          <label for="mi-hasta" class="form-label fw-medium">Hasta</label>
+          <input id="mi-hasta" type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}" class="form-control">
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+          <label for="mi-insumo" class="form-label fw-medium">Insumo</label>
+          <select id="mi-insumo" name="insumo" class="form-select">
+            <option value="">Todos</option>
+            {% for insumo in insumos %}
+              <option value="{{ insumo.pk }}" {% if insumo_seleccionado == insumo.pk|stringformat:"s" %}selected{% endif %}>{{ insumo.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3 col-xl-2">
+          <label for="mi-tipo" class="form-label fw-medium">Tipo</label>
+          <select id="mi-tipo" name="tipo" class="form-select">
+            <option value="">Todos</option>
+            <option value="entradas" {% if tipo == "entradas" %}selected{% endif %}>Entradas</option>
+            <option value="salidas" {% if tipo == "salidas" %}selected{% endif %}>Salidas</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3 col-xl-3">
+          <label for="mi-motivo" class="form-label fw-medium">Motivo</label>
+          <input id="mi-motivo" type="search" name="motivo" value="{{ motivo }}" class="form-control" placeholder="Ej: mantención">
+        </div>
+        <div class="col-12 d-flex gap-2 justify-content-sm-end">
+          <a class="btn btn-outline-secondary" href="{% url 'reportes:movimientos_insumos' %}">Limpiar</a>
+          <button class="btn btn-ws" type="submit"><i class="bi bi-funnel me-1"></i>Filtrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Resumen por insumo -->
+  <section class="mb-4" aria-labelledby="mi-resumen">
+    <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+      <h2 id="mi-resumen" class="h5 fw-semibold mb-0">Resumen por insumo</h2>
+      <span class="badge rounded-pill text-bg-light border fs-6">{{ resumen|length }}</span>
+    </div>
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Insumo</th>
+              <th class="text-end">Entradas</th>
+              <th class="text-end">Salidas</th>
+              <th class="text-end pe-3">Saldo neto</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in resumen %}
+              <tr>
+                <td class="ps-3 fw-medium">{{ r.insumo_nombre }}</td>
+                <td class="text-end text-nowrap">
+                  {% if r.entradas %}<span class="text-success">+{{ r.entradas }}</span>{% else %}<span class="text-secondary">0</span>{% endif %}
+                  <span class="text-secondary small">{{ r.unidad }}</span>
+                </td>
+                <td class="text-end text-nowrap">
+                  {% if r.salidas %}<span class="text-danger">−{{ r.salidas }}</span>{% else %}<span class="text-secondary">0</span>{% endif %}
+                  <span class="text-secondary small">{{ r.unidad }}</span>
+                </td>
+                <td class="text-end text-nowrap pe-3">
+                  <span class="fw-semibold {% if r.neto < 0 %}text-danger{% endif %}">{{ r.neto }}</span>
+                  <span class="text-secondary small">{{ r.unidad }}</span>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-secondary py-4">No hay movimientos en este período.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detalle -->
+  <section aria-labelledby="mi-detalle">
+    <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+      <h2 id="mi-detalle" class="h5 fw-semibold mb-0">Detalle</h2>
+      <span class="badge rounded-pill text-bg-light border fs-6">{{ page_obj.paginator.count }}</span>
+    </div>
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-3">Fecha</th>
+              <th>Insumo</th>
+              <th class="text-end">Cantidad</th>
+              <th class="text-end">Stock</th>
+              <th>Motivo</th>
+              <th class="pe-3">Usuario</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in page_obj %}
+              <tr>
+                <td class="ps-3 text-nowrap">{{ m.fecha|date:"d/m/Y H:i" }}</td>
+                <td class="fw-medium">{{ m.insumo_nombre }}</td>
+                <td class="text-end text-nowrap">
+                  {% if m.tipo == "uso" %}
+                    <span class="fw-semibold text-danger">−{{ m.cantidad }}</span>
+                  {% else %}
+                    <span class="fw-semibold text-success">+{{ m.cantidad }}</span>
+                  {% endif %}
+                  <span class="text-secondary small">{{ m.unidad }}</span>
+                </td>
+                <td class="text-end text-nowrap text-secondary small">
+                  {{ m.stock_anterior }} <i class="bi bi-arrow-right mx-1"></i>
+                  <span class="text-body fw-medium">{{ m.stock_resultante }}</span>
+                </td>
+                <td>{% if m.motivo %}{{ m.motivo }}{% else %}<span class="text-secondary">—</span>{% endif %}</td>
+                <td class="pe-3 text-nowrap">{{ m.responsable.full_name }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-secondary py-4">No hay movimientos que coincidan con los filtros.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Paginación -->
+    {% if page_obj.has_other_pages %}
+    <nav class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 mt-3" aria-label="Paginación">
+      <span class="text-secondary small">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page=1" aria-label="Primera">&laquo;</a></li>
+          <li class="page-item"><a class="page-link" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Anterior</a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+          <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Siguiente</a></li>
+          <li class="page-item"><a class="page-link" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.paginator.num_pages }}" aria-label="Última">&raquo;</a></li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Siguiente</span></li>
+          <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}
