@@ -4,7 +4,11 @@
             actual</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link {% if tab == 'movimientos' %}active{% endif %}" href="{% url 'reportes:movimientos' %}"
-            data-solo-online>Movimientos</a>
+        <a class="nav-link {% if tab == 'movimientos_alimentos' %}active{% endif %}" href="{% url 'reportes:movimientos_alimentos' %}"
+            data-solo-online>Movimientos alimentos</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if tab == 'movimientos_insumos' %}active{% endif %}" href="{% url 'reportes:movimientos_insumos' %}"
+            data-solo-online>Movimientos insumos</a>
     </li>
 </ul>
