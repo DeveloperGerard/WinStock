@@ -24,6 +24,7 @@
         <div class="registro-insumo__field{% if campo.errors %} registro-insumo__field--error{% endif %}">
           <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
           {{ campo }}
+          {% if campo.help_text %}<small class="text-secondary">{{ campo.help_text }}</small>{% endif %}
           {% for error in campo.errors %}
             <small class="registro-insumo__error">{{ error }}</small>
           {% endfor %}

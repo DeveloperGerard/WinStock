@@ -1,4 +1,7 @@
+from decimal import Decimal
+
 from django.db import models
+from django.core.validators import MinValueValidator
 from django.db.models import Q # Permite consutrir condiciones que django utiliza en conultas
 from django.conf import settings
 
@@ -6,6 +9,15 @@ class Alimento(models.Model):
     id = models.AutoField(primary_key=True)
     nombre = models.CharField(max_length=100,unique=True)
     stock = models.DecimalField(max_digits=10, decimal_places=2, default=0)  # ej: 99999999.99
+    stock_minimo = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        blank=True,
+        validators=[MinValueValidator(0)],
+        help_text="Se enviará una alerta cuando el stock llegue a este nivel o baje de él.",
+    )
+    stock_bajo_notificado = models.BooleanField(default=False, editable=False)
     estado = models.BooleanField(default=True)
 
     def __str__(self):

@@ -1,17 +1,20 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#173D30">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
   <link rel="apple-touch-icon" href="{% static 'pwa/icon-192.png' %}">
 
   <!-- Bootstrap 5 + iconos + tipografía -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,18 +30,32 @@
       padding: .9rem;
       color: #fff;
     }
+
     .pwa-install-card__icon {
-      display: inline-flex; align-items: center; justify-content: center;
-      flex-shrink: 0; width: 38px; height: 38px;
-      border-radius: .6rem; background: rgba(255, 255, 255, .12);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: .6rem;
+      background: rgba(255, 255, 255, .12);
     }
-    .pwa-install-card .btn-light { --bs-btn-color: #173D30; }
-    body.modo-offline [data-solo-online] { opacity: .5; cursor: not-allowed; }
+
+    .pwa-install-card .btn-light {
+      --bs-btn-color: #173D30;
+    }
+
+    body.modo-offline [data-solo-online] {
+      opacity: .5;
+      cursor: not-allowed;
+    }
   </style>
 
   {% block extra_head %}{% endblock %}
   <title>{% block title %} {% endblock %} | WinStock</title>
 </head>
+
 <body>
   {% with ns=request.resolver_match.namespace name=request.resolver_match.url_name %}
   <div class="app">
@@ -52,51 +69,43 @@
               <p class="name">WinStock</p>
               <small>GESTIÓN DEL PREDIO</small>
             </div>
-            <button type="button"
-                    class="btn-close btn-close-white d-lg-none mt-1"
-                    data-bs-dismiss="offcanvas"
-                    data-bs-target="#sidebar"
-                    aria-label="Cerrar menú">
+            <button type="button" class="btn-close btn-close-white d-lg-none mt-1" data-bs-dismiss="offcanvas"
+              data-bs-target="#sidebar" aria-label="Cerrar menú">
             </button>
           </div>
 
           <nav class="nav flex-column sidebar-nav">
             <a class="nav-link {% if ns == 'funcionarios' and name == 'inicio' %}active{% endif %}"
-               href="{% url 'funcionarios:inicio' %}">
+              href="{% url 'funcionarios:inicio' %}">
               <i class="fa-solid fa-house fa-fw"></i> Inicio
             </a>
             {% if "alimentos" in inventarios_permitidos and "lotes" in inventarios_permitidos %}
-            <a class="nav-link {% if ns == 'raciones' %}active{% endif %}"
-               href="{% url 'raciones:raciones' %}">
+            <a class="nav-link {% if ns == 'raciones' %}active{% endif %}" href="{% url 'raciones:raciones' %}">
               <i class="fa-solid fa-plate-wheat fa-fw"></i> Raciones
             </a>
             {% endif %}
             {% if "alimentos" in inventarios_permitidos %}
-            <a class="nav-link {% if ns == 'alimentos' %}active{% endif %}"
-               href="{% url 'alimentos:quedastock' %}">
+            <a class="nav-link {% if ns == 'alimentos' %}active{% endif %}" href="{% url 'alimentos:quedastock' %}">
               <i class="fa-solid fa-wheat-awn fa-fw"></i> Alimentos
             </a>
             {% endif %}
             {% if "insumos" in inventarios_permitidos %}
-            <a class="nav-link {% if ns == 'insumos' %}active{% endif %}"
-               href="{% url 'insumos:lista' %}">
+            <a class="nav-link {% if ns == 'insumos' %}active{% endif %}" href="{% url 'insumos:lista' %}">
               <i class="fa-solid fa-box-open fa-fw"></i> Insumos
             </a>
             {% endif %}
             {% if "lotes" in inventarios_permitidos %}
-            <a class="nav-link {% if ns == 'ganado' %}active{% endif %}"
-               href="{% url 'ganado:lotes' %}">
+            <a class="nav-link {% if ns == 'ganado' %}active{% endif %}" href="{% url 'ganado:lotes' %}">
               <i class="fa-solid fa-cow fa-fw"></i> Ganado
             </a>
             {% endif %}
 
             {% if request.user.rol.nombre == "adm" %}
-            <a class="nav-link {% if ns == 'reportes' %}active{% endif %}"
-               href="{% url 'reportes:index' %}">
+            <a class="nav-link {% if ns == 'reportes' %}active{% endif %}" href="{% url 'reportes:index' %}">
               <i class="fa-solid fa-chart-bar fa-fw"></i> Reportes
             </a>
             <a class="nav-link {% if ns == 'funcionarios' and name == 'cuentas' %}active{% endif %}"
-               href="{% url 'funcionarios:cuentas' %}">
+              href="{% url 'funcionarios:cuentas' %}">
               <i class="fa-solid fa-user-group fa-fw"></i> Cuentas
             </a>
             {% endif %}
@@ -127,24 +136,37 @@
 
       <!-- Barra superior -->
       <header class="topbar sticky-top d-flex align-items-center gap-2">
-        <button class="btn btn-outline-secondary border-0 d-lg-none px-2" type="button"
-                data-bs-toggle="offcanvas" data-bs-target="#sidebar"
-                aria-controls="sidebar" aria-label="Abrir menú">
+        <button class="btn btn-outline-secondary border-0 d-lg-none px-2" type="button" data-bs-toggle="offcanvas"
+          data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Abrir menú">
           <i class="bi bi-list fs-4"></i>
         </button>
 
         <h2 class="page-title flex-grow-1">{% block page_title %}Resumen{% endblock %}</h2>
 
+        <button id="stock-notifications-button"
+          class="btn btn-outline-secondary border-0 d-flex align-items-center gap-1" type="button"
+          aria-label="Activar notificaciones de stock" title="Activar notificaciones de stock" data-solo-online
+          data-public-key-url="{% url 'inventarios:clave_publica' %}"
+          data-subscribe-url="{% url 'inventarios:suscribir' %}"
+          data-unsubscribe-url="{% url 'inventarios:desuscribir' %}" hidden>
+          <i class="bi bi-bell fs-5" aria-hidden="true"></i>
+          <span id="stock-notifications-label" class="d-none d-sm-inline small">Activar alertas</span>
+        </button>
+
         <div class="dropdown">
           <button class="btn btn-outline-secondary border-0 d-flex align-items-center gap-2" type="button"
-                  data-bs-toggle="dropdown" aria-expanded="false">
+            data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-person-circle fs-5"></i>
             <span class="d-none d-md-inline">Mi cuenta</span>
           </button>
           <ul class="dropdown-menu dropdown-menu-end shadow-sm">
             {% if request.user.is_authenticated %}
-            <li><span class="dropdown-item-text text-muted small">{{ request.user.get_full_name|default:request.user.get_username }}</span></li>
-            <li><hr class="dropdown-divider"></li>
+            <span class="...">
+              {{ request.user.get_full_name|default:request.user.username }}
+            </span>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
             {% endif %}
             <li>
               <a class="dropdown-item" id="logout-link" href="{% url 'funcionarios:cerrarSesion' %}">
@@ -156,13 +178,15 @@
       </header>
 
       <!-- Aviso de modo sin conexión -->
-      <div id="offline-banner" class="alert alert-warning rounded-0 border-0 border-bottom mb-0 py-2" role="status" aria-live="polite" hidden>
+      <div id="offline-banner" class="alert alert-warning rounded-0 border-0 border-bottom mb-0 py-2" role="status"
+        aria-live="polite" hidden>
         <div class="d-flex flex-column flex-md-row align-items-md-center gap-2">
           <div class="d-flex align-items-start gap-2 flex-grow-1">
             <i class="bi bi-wifi-off fs-5"></i>
             <div class="small">
               <strong class="d-block">Estás sin conexión</strong>
-              Ves la última información guardada. No puedes crear, modificar, filtrar ni generar informes hasta recuperar la conexión.
+              Ves la última información guardada. No puedes crear, modificar, filtrar ni generar informes hasta
+              recuperar la conexión.
             </div>
           </div>
           <button id="offline-retry" class="btn btn-sm btn-outline-dark" type="button">Revisar conexión</button>
@@ -171,16 +195,18 @@
 
       <!-- inicio Mensajes -->
       {% if messages %}
-        {% for message in messages %}
-          <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show rounded-0 mb-0" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-          </div>
-        {% endfor %}
+      {% for message in messages %}
+      <div
+        class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show rounded-0 mb-0"
+        role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+      </div>
+      {% endfor %}
       {% endif %}
 
       {% if user.is_authenticated and not inventarios_permitidos %}
-        <div class="small text-white-50 px-3 py-2">No tienes inventarios asignados. Consulta al administrador.</div>
+      <div class="small text-white-50 px-3 py-2">No tienes inventarios asignados. Consulta al administrador.</div>
       {% endif %}
       <!-- fin mensajes -->
 
@@ -292,7 +318,7 @@
             registration.active.postMessage({ type: 'WARM_PAGES' });
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
 
     if ('serviceWorker' in navigator) {
@@ -302,6 +328,119 @@
           .catch((error) => console.error('No se pudo registrar el Service Worker:', error));
       });
     }
+
+    // ---- Notificaciones push de stock bajo ---------------------------------
+    // La suscripción se crea solo después de una acción explícita del usuario.
+    const stockNotificationButton = document.getElementById('stock-notifications-button');
+    const stockNotificationLabel = document.getElementById('stock-notifications-label');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    function mostrarEstadoNotificaciones(texto, activo = false) {
+      if (!stockNotificationButton) return;
+      if (stockNotificationLabel) stockNotificationLabel.textContent = texto;
+      stockNotificationButton.title = texto;
+      stockNotificationButton.setAttribute('aria-label', texto);
+      stockNotificationButton.classList.toggle('text-success', activo);
+      stockNotificationButton.classList.toggle('text-danger', !activo && texto.toLowerCase().includes('bloque'));
+    }
+
+    function base64UrlABytes(base64Url) {
+      const padding = '='.repeat((4 - (base64Url.length % 4)) % 4);
+      const base64 = (base64Url + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const raw = window.atob(base64);
+      return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+    }
+
+    async function guardarSuscripcionPush(suscripcion) {
+      const response = await fetch(stockNotificationButton.dataset.subscribeUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify(suscripcion.toJSON())
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'No se pudo registrar este dispositivo.');
+      mostrarEstadoNotificaciones('Alertas activadas', true);
+      stockNotificationButton.disabled = true;
+    }
+
+    async function prepararNotificacionesStock() {
+      if (!stockNotificationButton) return;
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        stockNotificationButton.hidden = true;
+        return;
+      }
+
+      stockNotificationButton.hidden = false;
+      if (Notification.permission === 'denied') {
+        mostrarEstadoNotificaciones('Notificaciones bloqueadas en el navegador');
+        stockNotificationButton.disabled = true;
+        return;
+      }
+
+      if (Notification.permission === 'granted') {
+        try {
+          const registration = await navigator.serviceWorker.ready;
+          const subscription = await registration.pushManager.getSubscription();
+          if (subscription) {
+            // Vincula el dispositivo a la sesión activa si se volvió a iniciar sesión.
+            await guardarSuscripcionPush(subscription);
+            return;
+          }
+        } catch (error) {
+          console.warn('No se pudo recuperar la suscripción de notificaciones:', error);
+        }
+      }
+
+      mostrarEstadoNotificaciones('Activar alertas');
+      stockNotificationButton.disabled = !navigator.onLine;
+      stockNotificationButton.addEventListener('click', async () => {
+        stockNotificationButton.disabled = true;
+        try {
+          // El permiso se solicita directamente desde este toque/clic.
+          const permiso = await Notification.requestPermission();
+          if (permiso !== 'granted') {
+            mostrarEstadoNotificaciones(permiso === 'denied'
+              ? 'Notificaciones bloqueadas en el navegador'
+              : 'Permiso de notificaciones no concedido');
+            stockNotificationButton.disabled = permiso === 'denied';
+            return;
+          }
+
+          const registration = await navigator.serviceWorker.ready;
+          const keyResponse = await fetch(stockNotificationButton.dataset.publicKeyUrl, {
+            credentials: 'same-origin'
+          });
+          const keyData = await keyResponse.json().catch(() => ({}));
+          if (!keyResponse.ok || !keyData.publicKey) {
+            throw new Error(keyData.error || 'El servidor aún no tiene configuradas las notificaciones.');
+          }
+
+          let subscription = await registration.pushManager.getSubscription();
+          if (!subscription) {
+            subscription = await registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: base64UrlABytes(keyData.publicKey)
+            });
+          }
+          await guardarSuscripcionPush(subscription);
+        } catch (error) {
+          console.error('No se pudieron activar las alertas de stock:', error);
+          mostrarEstadoNotificaciones(error.message || 'No se pudieron activar las alertas');
+          stockNotificationButton.disabled = false;
+        }
+      });
+    }
+
+    prepararNotificacionesStock();
+    window.addEventListener('online', () => {
+      if (stockNotificationButton && 'Notification' in window && Notification.permission !== 'denied' && !stockNotificationButton.classList.contains('text-success')) {
+        stockNotificationButton.disabled = false;
+      }
+    });
 
     // ---- Instalación de la app ----------------------------------------------
     const installCard = document.getElementById('install-card');
@@ -365,42 +504,56 @@
       installPrompt = null;
     });
 
-    // ---- Cerrar sesión: limpia las páginas guardadas antes de salir ----------
+    // ---- Cerrar sesión: desvincula el dispositivo y limpia la caché ----------
     const logoutLink = document.getElementById('logout-link');
     if (logoutLink && navigator.serviceWorker) {
-      logoutLink.addEventListener('click', (event) => {
+      logoutLink.addEventListener('click', async (event) => {
         event.preventDefault();
         const destination = logoutLink.href;
         const continueLogout = () => window.location.assign(destination);
 
-        navigator.serviceWorker.getRegistration()
-          .then((registration) => {
-            const worker = navigator.serviceWorker.controller
-              || (registration && registration.active);
-            if (!worker) {
-              continueLogout();
-              return;
-            }
+        try {
+          const registration = await navigator.serviceWorker.getRegistration();
+          const pushSubscription = registration && registration.pushManager
+            ? await registration.pushManager.getSubscription()
+            : null;
+          if (pushSubscription) {
+            await fetch(stockNotificationButton?.dataset.unsubscribeUrl || '/notificaciones/desuscribir/', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+              },
+              body: JSON.stringify({ endpoint: pushSubscription.endpoint })
+            }).catch(() => { });
+            await pushSubscription.unsubscribe().catch(() => { });
+          }
 
-            const channel = new MessageChannel();
-            let timeoutId;
-            let finished = false;
-            const finish = () => {
-              if (finished) return;
-              finished = true;
-              window.clearTimeout(timeoutId);
-              channel.port1.close();
-              continueLogout();
-            };
-
-            channel.port1.onmessage = finish;
-            timeoutId = window.setTimeout(finish, 1000);
-            worker.postMessage({ type: 'CLEAR_PAGES' }, [channel.port2]);
-          })
-          .catch((error) => {
-            console.error('No se pudo borrar la caché antes de cerrar sesión:', error);
+          const worker = navigator.serviceWorker.controller || (registration && registration.active);
+          if (!worker) {
             continueLogout();
-          });
+            return;
+          }
+
+          const channel = new MessageChannel();
+          let timeoutId;
+          let finished = false;
+          const finish = () => {
+            if (finished) return;
+            finished = true;
+            window.clearTimeout(timeoutId);
+            channel.port1.close();
+            continueLogout();
+          };
+
+          channel.port1.onmessage = finish;
+          timeoutId = window.setTimeout(finish, 1000);
+          worker.postMessage({ type: 'CLEAR_PAGES' }, [channel.port2]);
+        } catch (error) {
+          console.error('No se pudo limpiar la sesión del dispositivo:', error);
+          continueLogout();
+        }
       });
     }
 
@@ -413,9 +566,12 @@
   {% endblock %}
 
   <!-- Bootstrap v5.3.9 -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+    crossorigin="anonymous"></script>
 
   <!-- Font Awesome v6 -->
   <script src="https://kit.fontawesome.com/7ab8bcd99c.js" crossorigin="anonymous"></script>
 </body>
+
 </html>

@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Claves privadas Web Push / VAPID
+private_key.pem
+public_key.pem

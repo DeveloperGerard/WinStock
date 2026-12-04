@@ -34,7 +34,12 @@ pip install -r requirements.txt
     - Asignar usuario creado
     - Definicion (comprobar que esta en utf8)
 
-6. Crear un archivo .env y configurarlo
+6. Crear el archivo `.env` a partir de la plantilla y configurarlo. En PowerShell:
+    ```powershell
+    Copy-Item .env.example .env
+    python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+    ```
+    Copiar la clave generada en `SECRET_KEY` dentro de `.env` y reemplazar los valores de ejemplo de `DB_NAME`, `DB_USER` y `DB_PASSWORD` con los datos configurados en PostgreSQL. No compartir ni subir `.env` al repositorio.
     
 
 7. Deben de crear la base de datos mediante las migraciones de Django

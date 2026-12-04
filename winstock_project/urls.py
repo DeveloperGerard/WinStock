@@ -24,6 +24,7 @@ urlpatterns = [
     path('',include("apps.funcionarios.urls")),
     path('insumos/',include("apps.insumos.urls")),
     path('reportes/',include("apps.reportes.urls")),
+    path('notificaciones/', include('apps.inventarios.urls')),
     path('alimentos/', include("apps.alimentos.urls")),
     path('ganado/', include('apps.lotes_ganado.urls')),
     path('raciones/', include('apps.raciones.urls')),

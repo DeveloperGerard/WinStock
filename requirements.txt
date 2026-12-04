@@ -1,4 +1,4 @@
-﻿asgiref==3.13.0
+asgiref==3.13.0
 Django==6.1.2
 psycopg==3.3.6
 psycopg-binary==3.3.6
@@ -6,3 +6,4 @@ python-decouple==3.8
 sqlparse==0.6.0
 tzdata==2026.5
 openpyxl==3.1.5
+pywebpush==2.5.0

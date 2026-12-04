@@ -47,14 +47,16 @@ class AlimentoForm(forms.ModelForm):
 
     class Meta:
         model = Alimento
-        fields = ("nombre", "stock")
+        fields = ("nombre", "stock", "stock_minimo")
         labels = {
             "nombre": "Nombre",
             "stock": "Stock actual en Kg",
+            "stock_minimo": "Stock mínimo en Kg",
         }
         widgets = {
             "nombre": forms.TextInput(attrs={"class": "form-control", "placeholder": "Ej: Heno"}),
             "stock": forms.NumberInput(attrs={"class": "form-control", "min": "0", "placeholder": "Ej: 500"}),
+            "stock_minimo": forms.NumberInput(attrs={"class": "form-control", "min": "0", "step": "0.01", "placeholder": "Ej: 100"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -67,6 +69,12 @@ class AlimentoForm(forms.ModelForm):
         if stock < 0:
             raise forms.ValidationError("El stock no puede ser negativo.")
         return stock
+
+    def clean_stock_minimo(self):
+        minimo = self.cleaned_data.get("stock_minimo") or Decimal("0.00")
+        if minimo < 0:
+            raise forms.ValidationError("El stock mínimo no puede ser negativo.")
+        return minimo
 
     def clean(self):
         data = super().clean()

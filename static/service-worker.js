@@ -1,5 +1,5 @@
-const STATIC_CACHE_NAME = 'winstock-static-v10';
-const PAGES_CACHE_NAME = 'winstock-pages-v5';
+const STATIC_CACHE_NAME = 'winstock-static-v11';
+const PAGES_CACHE_NAME = 'winstock-pages-v6';
 const OFFLINE_URL = '/static/pwa/offline.html';
 const SNAPSHOT_PAGES = [
   ['/', '/?offline_snapshot=1'],
@@ -256,4 +256,53 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/static/')) {
     event.respondWith(handleStatic(request, event));
   }
+});
+
+// ---------------------------------------------------------------------------
+// Notificaciones push de stock bajo
+// ---------------------------------------------------------------------------
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (error) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+
+  const title = data.title || 'WinStock';
+  const options = {
+    body: data.body || 'Hay una actualización en el inventario.',
+    icon: '/static/pwa/icon-192.png',
+    badge: '/static/pwa/icon-192.png',
+    tag: data.tag || 'winstock-notificacion',
+    renotify: true,
+    data: { url: data.url || '/' }
+  };
+
+  // Las notificaciones móviles deben mostrarse desde el Service Worker para
+  // seguir disponibles cuando la PWA está cerrada o en segundo plano.
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const destination = new URL(
+    event.notification.data && event.notification.data.url
+      ? event.notification.data.url
+      : '/',
+    self.location.origin
+  ).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      for (const client of windows) {
+        if (new URL(client.url).origin === self.location.origin) {
+          if ('navigate' in client) client.navigate(destination);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(destination);
+    })
+  );
 });

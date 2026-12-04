@@ -22,6 +22,13 @@ class Insumo(models.Model):
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     nombre = models.CharField(max_length=40, unique=True)
     cantidad = models.IntegerField(validators=[MinValueValidator(0)])
+    stock_minimo = models.PositiveIntegerField(
+        default=0,
+        blank=True,
+        validators=[MinValueValidator(0)],
+        help_text="Se enviará una alerta cuando la cantidad llegue a este nivel o baje de él.",
+    )
+    stock_bajo_notificado = models.BooleanField(default=False, editable=False)
     unidad = models.CharField(
         max_length=20,
         choices=[

@@ -70,6 +70,7 @@ TEMPLATES = [
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.request',
+                'django.template.context_processors.csrf',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 "apps.inventarios.context_processors.inventarios_permitidos",
@@ -152,3 +153,9 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Configuración Web Push (las claves se generan una sola vez y se guardan en .env).
+VAPID_PUBLIC_KEY = config("VAPID_PUBLIC_KEY", default="")
+VAPID_PRIVATE_KEY = config("VAPID_PRIVATE_KEY", default="")
+VAPID_PRIVATE_KEY_FILE = config("VAPID_PRIVATE_KEY_FILE", default="")
+VAPID_ADMIN_EMAIL = config("VAPID_ADMIN_EMAIL", default="")
