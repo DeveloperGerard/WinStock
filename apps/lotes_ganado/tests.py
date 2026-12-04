@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AnonymousUser
+from django.db.models.deletion import ProtectedError
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import resolve, reverse
@@ -109,6 +110,24 @@ class LoteEditHistoryTests(TestCase):
             ),
             [20, 10],
         )
+
+    def test_disabling_lote_preserves_rations_and_details(self):
+        response = self.client.post(
+            reverse("ganado:cambiar_estado_lote", kwargs={"uuid": self.lote.uuid})
+        )
+
+        self.assertRedirects(response, reverse("ganado:lotes"))
+        self.lote.refresh_from_db()
+        self.assertFalse(self.lote.activo)
+        self.assertEqual(Racion_diaria.objects.filter(lote_id=self.lote).count(), 2)
+        self.assertEqual(Detalle_racion.objects.filter(racion_id__in=self.raciones).count(), 2)
+
+    def test_lote_delete_is_blocked_while_rations_reference_it(self):
+        with self.assertRaises(ProtectedError):
+            self.lote.delete()
+
+        self.assertTrue(Lote.objects.filter(pk=self.lote.pk).exists())
+        self.assertEqual(Racion_diaria.objects.filter(lote_id=self.lote).count(), 2)
 
 
 class LoteTextInjectionTests(TestCase):

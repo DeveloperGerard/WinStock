@@ -1,6 +1,5 @@
-from types import SimpleNamespace
-
 from django import forms
+from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import path, resolve, reverse
@@ -29,7 +28,7 @@ class LoginPWATemplateTests(SimpleTestCase):
 
     def test_base_template_offers_pwa_installation(self):
         request = RequestFactory().get("/")
-        request.user = SimpleNamespace(rol=SimpleNamespace(nombre="adm"))
+        request.user = AnonymousUser()
         request.resolver_match = resolve("/")
         html = render_to_string("base.html", {"request": request}, request=request)
 
@@ -41,7 +40,7 @@ class LoginPWATemplateTests(SimpleTestCase):
 
     def test_accounts_offline_snapshot_is_read_only(self):
         request = RequestFactory().get("/cuentas/", {"offline_snapshot": "1"})
-        request.user = SimpleNamespace(rol=SimpleNamespace(nombre="adm"))
+        request.user = AnonymousUser()
         request.resolver_match = resolve("/cuentas/")
         html = render_to_string(
             "cuentas.html",

@@ -46,12 +46,14 @@ class InventarioAuthorizationTests(TestCase):
 				("GET", reverse("alimentos:modificar_alimentos", args=[self.alimento.pk])),
 				("POST", reverse("alimentos:deshabilitar_alimentos", args=[self.alimento.pk])),
 				("GET", reverse("alimentos:quedastock")),
+				("GET", reverse("alimentos:sumar_stock", args=[self.alimento.pk])),
+				("POST", reverse("alimentos:sumar_stock", args=[self.alimento.pk])),
 			],
 			"insumos": [
 				("GET", reverse("insumos:lista")),
 				("GET", reverse("insumos:crear")),
 				("GET", reverse("insumos:editar", kwargs={"uuid": self.insumo.uuid})),
-				("GET", reverse("insumos:eliminar", kwargs={"uuid": self.insumo.uuid})),
+				("POST", reverse("insumos:cambiar_estado", kwargs={"uuid": self.insumo.uuid})),
 				("POST", reverse("insumos:usar", kwargs={"uuid": self.insumo.uuid})),
 				("GET", reverse("insumos:movimientos")),
 			],
@@ -60,7 +62,6 @@ class InventarioAuthorizationTests(TestCase):
 				("GET", reverse("ganado:crear_lote")),
 				("GET", reverse("ganado:editar_lote", kwargs={"uuid": self.lote.uuid})),
 				("POST", reverse("ganado:cambiar_estado_lote", kwargs={"uuid": self.lote.uuid})),
-				("GET", reverse("ganado:eliminar_lote", kwargs={"uuid": self.lote.uuid})),
 			],
 		}
 
@@ -77,19 +78,18 @@ class InventarioAuthorizationTests(TestCase):
 				reverse("alimentos:editar_alimentos"),
 				reverse("alimentos:modificar_alimentos", args=[self.alimento.pk]),
 				reverse("alimentos:quedastock"),
+				reverse("alimentos:sumar_stock", args=[self.alimento.pk]),
 			],
 			"insumos": [
 				reverse("insumos:lista"),
 				reverse("insumos:crear"),
 				reverse("insumos:editar", kwargs={"uuid": self.insumo.uuid}),
-				reverse("insumos:eliminar", kwargs={"uuid": self.insumo.uuid}),
 				reverse("insumos:movimientos"),
 			],
 			"lotes": [
 				reverse("ganado:lotes"),
 				reverse("ganado:crear_lote"),
 				reverse("ganado:editar_lote", kwargs={"uuid": self.lote.uuid}),
-				reverse("ganado:eliminar_lote", kwargs={"uuid": self.lote.uuid}),
 			],
 		}
 
@@ -98,6 +98,16 @@ class InventarioAuthorizationTests(TestCase):
 			for url in urls:
 				with self.subTest(inventory=clave, url=url):
 					self.assertEqual(self.client.get(url).status_code, 200)
+
+	def test_insumo_state_change_is_available_to_authorized_users(self):
+		self.user.inventarios.set([self.inventarios["insumos"]])
+		response = self.client.post(
+			reverse("insumos:cambiar_estado", kwargs={"uuid": self.insumo.uuid})
+		)
+
+		self.assertEqual(response.status_code, 302)
+		self.insumo.refresh_from_db()
+		self.assertFalse(self.insumo.activo)
 
 	def test_rations_require_both_food_and_livestock_inventories(self):
 		self.user.inventarios.set([self.inventarios["alimentos"]])
@@ -123,6 +133,17 @@ class InventarioAuthorizationTests(TestCase):
 		self.user.save(update_fields=["rol"])
 		self.assertEqual(self.client.get(reverse("funcionarios:cuentas")).status_code, 200)
 		self.assertEqual(self.client.get(reverse("reportes:index")).status_code, 200)
+
+	def test_authorized_user_can_sum_food_stock(self):
+		self.user.inventarios.set([self.inventarios["alimentos"]])
+		response = self.client.post(
+			reverse("alimentos:sumar_stock", args=[self.alimento.pk]),
+			{"cantidad": "5.00", "motivo": "Compra de prueba"},
+		)
+
+		self.assertEqual(response.status_code, 302)
+		self.alimento.refresh_from_db()
+		self.assertEqual(self.alimento.stock, 5)
 
 	def test_admin_role_without_role_record_is_denied_cleanly(self):
 		Funcionario.objects.filter(pk=self.user.pk).update(rol=None)

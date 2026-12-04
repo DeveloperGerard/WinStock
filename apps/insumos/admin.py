@@ -1,7 +1,16 @@
 from django.contrib import admin
 from .models import Insumo, Categoria, MovimientoInsumo
 
-admin.site.register(Insumo)
+@admin.register(Insumo)
+class InsumoAdmin(admin.ModelAdmin):
+    list_display = ("nombre", "categoria", "cantidad", "unidad", "activo")
+    list_filter = ("activo", "categoria")
+    search_fields = ("nombre",)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 admin.site.register(Categoria)
 
 @admin.register(MovimientoInsumo)

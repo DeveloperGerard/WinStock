@@ -83,18 +83,3 @@ def cambiar_estado_lote(request, uuid):
     estado = 'habilitado' if lote.activo else 'deshabilitado'
     messages.success(request, f'Lote "{lote.nombre}" {estado}.')
     return redirect('ganado:lotes')
-
-
-@login_required
-@inventario_requerido("lotes")
-def eliminar_lote(request, uuid):
-    """Borrado real, con página de confirmación (GET) y borrado (POST)."""
-    lote = get_object_or_404(Lote, uuid=uuid)
-
-    if request.method == 'POST':
-        nombre = lote.nombre
-        lote.delete()
-        messages.success(request, f'Lote "{nombre}" eliminado.')
-        return redirect('ganado:lotes')
-
-    return render(request, 'eliminar_lote.html', {'lote': lote})

@@ -1,4 +1,3 @@
-from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -76,7 +75,7 @@ def quedastock(request):
     })
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_requerido("alimentos")
 def sumar_stock(request, alimento_id):
     alimento = get_object_or_404(Alimento, pk=alimento_id)
     form = SumarStockForm(request.POST or None)

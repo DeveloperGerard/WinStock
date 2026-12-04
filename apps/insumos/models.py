@@ -22,6 +22,7 @@ class Insumo(models.Model):
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     nombre = models.CharField(max_length=40, unique=True)
     cantidad = models.IntegerField(validators=[MinValueValidator(0)])
+    activo = models.BooleanField(default=True)
     unidad = models.CharField(
         max_length=20,
         choices=[
@@ -58,8 +59,7 @@ class MovimientoInsumo(models.Model):
         INGRESO = "ingreso", "Ingreso"
         USO = "uso", "Uso"
 
-    # Si se elimina el insumo, el historial se conserva (SET_NULL) gracias a
-    # las copias del nombre y de la unidad que se guardan en cada movimiento.
+    # Las copias del nombre y la unidad permiten conservar el historial al desactivar el insumo.
     insumo = models.ForeignKey(
         Insumo,
         on_delete=models.SET_NULL,

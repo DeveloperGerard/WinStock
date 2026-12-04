@@ -3,7 +3,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
-from django.views.generic import DeleteView, UpdateView
+from django.views.generic import UpdateView
 from django.views.decorators.http import require_POST
 from django.db import transaction
 from django.db.models import F
@@ -66,17 +66,18 @@ class InsumoUpdateView(LoginRequiredMixin, UpdateView):
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
 
-@method_decorator(inventario_requerido("insumos"), name="dispatch")
-class InsumoDeleteView(LoginRequiredMixin, DeleteView):
-    model = Insumo
-    template_name = "insumos/insumo_confirm_delete.html"
-    success_url = reverse_lazy("insumos:lista")
-    login_url = "funcionarios:iniciarSesion"
-    
-    #Toma el valor de parametro  uuid
-    slug_field = "uuid"
-    #Y este busca el valor uuid dentro del modelo
-    slug_url_kwarg = "uuid"
+@login_required(login_url="funcionarios:iniciarSesion")
+@require_POST
+@inventario_requerido("insumos")
+def cambiar_estado_insumo(request, uuid):
+    with transaction.atomic():
+        insumo = get_object_or_404(Insumo.objects.select_for_update(), uuid=uuid)
+        insumo.activo = not insumo.activo
+        insumo.save(update_fields=["activo"])
+
+    estado = "habilitado" if insumo.activo else "deshabilitado"
+    messages.success(request, f"Insumo {insumo.nombre} {estado}.")
+    return redirect("insumos:lista")
 
 
 @login_required
@@ -89,6 +90,10 @@ def usar_insumo(request, uuid):
     if not form.is_valid():
         messages.error(request, "Indica una cantidad válida.")
         return redirect("insumos:lista")
+
+    if not insumo.activo:
+        messages.error(request, f"No se puede usar el insumo deshabilitado {insumo.nombre}.")
+        return redirect("insumos:lista")
  
     try:
         movimiento = registrar_movimiento(
@@ -100,6 +105,8 @@ def usar_insumo(request, uuid):
         )
     except StockInsuficiente:
         messages.error(request, f"No hay suficiente stock de {insumo.nombre}.")
+    except InsumoInactivo:
+        messages.error(request, f"No se puede usar el insumo deshabilitado {insumo.nombre}.")
     else:
         messages.success(
             request,
@@ -114,6 +121,10 @@ class StockInsuficiente(Exception):
     """Se intentó usar más cantidad de la que hay disponible."""
 
 
+class InsumoInactivo(Exception):
+    """Se intentó registrar un movimiento para un insumo deshabilitado."""
+
+
 @transaction.atomic
 def registrar_movimiento(*, insumo_pk, tipo, cantidad, responsable, motivo=""):
     """Actualiza el stock del insumo y guarda el movimiento en una sola transacción.
@@ -122,6 +133,8 @@ def registrar_movimiento(*, insumo_pk, tipo, cantidad, responsable, motivo=""):
     """
     # Bloquea la fila: dos usos simultáneos no pueden restar sobre el mismo valor.
     insumo = Insumo.objects.select_for_update().get(pk=insumo_pk)
+    if not insumo.activo:
+        raise InsumoInactivo(insumo.nombre)
     anterior = insumo.cantidad
 
     if tipo == MovimientoInsumo.Tipo.USO:

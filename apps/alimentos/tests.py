@@ -1,4 +1,6 @@
 from django.contrib.auth.models import AnonymousUser
+from django.db import IntegrityError, transaction
+from django.db.models.deletion import ProtectedError
 from django.template.loader import render_to_string
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
@@ -19,12 +21,12 @@ class AlimentosOfflineTemplateTests(SimpleTestCase):
         )
         request.user = AnonymousUser()
         html = render_to_string(
-            "alimentos/alimentos.html",
+            "alimentos/agregar_alimentos.html",
             {"alimentos": [], "form": None, "offline_snapshot": True},
             request=request,
         )
 
-        self.assertNotIn('class="alimentos-form"', html)
+        self.assertNotIn('id="alimento-form"', html)
         self.assertNotIn("csrfmiddlewaretoken", html)
         self.assertIn("Alimentos registrados", html)
         self.assertIn('name="winstock-offline-snapshot"', html)
@@ -50,7 +52,7 @@ class AlimentosViewsTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "inicio.html")
-        self.assertContains(response, "css/inicio.css")
+        self.assertContains(response, "Resumen de la gestión")
 
     def test_inicio_offline_snapshot_is_read_only(self):
         response = self.client.get("/", {"offline_snapshot": "1"})
@@ -58,7 +60,7 @@ class AlimentosViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "inicio.html")
         self.assertContains(response, 'name="winstock-offline-snapshot"')
-        self.assertContains(response, "Existencias de alimentos")
+        self.assertContains(response, "Ver inventario y existencias")
 
     def test_crear_alimento(self):
         response = self.client.post(
@@ -76,11 +78,11 @@ class AlimentosViewsTests(TestCase):
             reverse("alimentos:modificar_alimentos", args=[alimento.pk])
         )
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "alimentos/alimentos.css")
+        self.assertContains(page, "Modificar alimento")
 
         response = self.client.post(
             reverse("alimentos:modificar_alimentos", args=[alimento.pk]),
-            {"nombre": "Maíz", "stock": "15.00"},
+            {"nombre": "Maíz", "stock": "15.00", "motivo": "Ajuste de prueba"},
         )
 
         self.assertRedirects(response, reverse("alimentos:editar_alimentos"))
@@ -92,7 +94,7 @@ class AlimentosViewsTests(TestCase):
         response = self.client.get(reverse("alimentos:editar_alimentos"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "alimentos/alimentos.css")
+        self.assertContains(response, "Administrar alimentos")
 
     def test_deshabilitar_alimento_solo_acepta_post(self):
         alimento = Alimento.objects.create(nombre="Avena")
@@ -112,9 +114,9 @@ class AlimentosViewsTests(TestCase):
         response = self.client.get(reverse("alimentos:quedastock"))
 
         self.assertContains(response, "Avena")
-        self.assertContains(response, "25,00")
+        self.assertContains(response, ">25<")
         self.assertNotContains(response, "Maíz")
-        self.assertContains(response, "alimentos/alimentos.css")
+        self.assertContains(response, "Stock registrado")
 
     def test_lista_de_alimentos_muestra_el_stock_actual(self):
         Alimento.objects.create(nombre="Brócoli", stock="12.50")
@@ -164,11 +166,9 @@ class AlimentoValidationAndDatabaseTests(TestCase):
         self.assertFalse(negative_stock_form.is_valid())
         self.assertIn("stock", negative_stock_form.errors)
 
-    def test_database_accepts_negative_stock_without_check_constraint(self):
-        alimento = Alimento.objects.create(nombre="Stock negativo", stock="-10.00")
-
-        alimento.refresh_from_db()
-        self.assertEqual(alimento.stock, -10.00)
+    def test_database_rejects_negative_stock(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Alimento.objects.create(nombre="Stock negativo", stock="-10.00")
 
 
 class AlimentoManagementHistoryTests(TestCase):
@@ -200,7 +200,7 @@ class AlimentoManagementHistoryTests(TestCase):
             kg="5.00",
         )
 
-    def test_duplicate_food_name_is_accepted_by_edit_form(self):
+    def test_duplicate_food_name_is_rejected_by_edit_form(self):
         response = self.client.post(
             reverse(
                 "alimentos:modificar_alimentos",
@@ -209,8 +209,11 @@ class AlimentoManagementHistoryTests(TestCase):
             {"nombre": self.alimento.nombre, "stock": "20.00"},
         )
 
-        self.assertRedirects(response, reverse("alimentos:editar_alimentos"))
-        self.assertEqual(Alimento.objects.filter(nombre="Avena").count(), 2)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Ya existe Alimento")
+        self.assertEqual(Alimento.objects.filter(nombre="Avena").count(), 1)
+        self.otro_alimento.refresh_from_db()
+        self.assertEqual(self.otro_alimento.nombre, "Maíz")
 
     def test_disabling_food_hides_it_from_new_use_and_keeps_history(self):
         response = self.client.post(
@@ -233,6 +236,17 @@ class AlimentoManagementHistoryTests(TestCase):
             self.client.get(reverse("raciones:raciones")),
             "Avena",
         )
+
+    def test_deleting_food_or_ration_is_blocked_while_history_references_it(self):
+        with self.assertRaises(ProtectedError):
+            self.alimento.delete()
+
+        with self.assertRaises(ProtectedError):
+            self.racion.delete()
+
+        self.assertTrue(Alimento.objects.filter(pk=self.alimento.pk).exists())
+        self.assertTrue(Racion_diaria.objects.filter(pk=self.racion.pk).exists())
+        self.assertTrue(Detalle_racion.objects.filter(pk=self.detalle.pk).exists())
 
 
 class AlimentoTextInjectionTests(TestCase):
