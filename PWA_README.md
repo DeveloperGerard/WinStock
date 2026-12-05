@@ -113,3 +113,29 @@ WinStock puede enviar notificaciones al celular incluso cuando la PWA está cerr
 4. Si vuelves a aumentar el stock por encima del mínimo, el aviso queda rearmado. Cuando vuelva a caer al mínimo, se enviará otra alerta. No se repiten avisos en cada movimiento mientras el producto siga bajo el mínimo.
 
 Las alertas push necesitan conexión a Internet y claves VAPID válidas; la PWA conserva sus funciones offline existentes, pero no puede recibir nuevos avisos push mientras el dispositivo esté sin conexión.
+
+## Alertas de stock por correo electrónico
+
+Además de las notificaciones push, WinStock puede enviar un correo cuando un alimento o insumo llega al stock mínimo o queda por debajo. El correo se envía a la dirección registrada en la cuenta de cada administrador o funcionario que tenga acceso al inventario afectado. Se utiliza el mismo control anti-repetición: no se envían correos en cada movimiento mientras el producto siga bajo el mínimo; la alerta se rearma al reponer el stock por encima del mínimo.
+
+### Configuración SMTP (ejemplo con Gmail)
+
+1. En el `.env` de cada entorno, agrega y completa estas variables:
+   ```env
+   EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+   EMAIL_HOST=smtp.gmail.com
+   EMAIL_PORT=587
+   EMAIL_USE_TLS=True
+   EMAIL_USE_SSL=False
+   EMAIL_HOST_USER=tu-cuenta@gmail.com
+   EMAIL_HOST_PASSWORD=CLAVE_DE_APLICACION_GMAIL
+   DEFAULT_FROM_EMAIL=WinStock <tu-cuenta@gmail.com>
+   WINSTOCK_BASE_URL=https://tu-dominio.cl
+   ```
+2. Para Gmail, utiliza una **contraseña de aplicación** de Google (con la verificación en dos pasos activada); no utilices la contraseña normal de la cuenta.
+3. Verifica que los correos de los usuarios estén correctamente registrados en sus perfiles. Solo recibirán alertas los administradores y funcionarios con permiso sobre el inventario correspondiente.
+4. Reinicia Django después de editar `.env`. No se requieren migraciones nuevas para esta función.
+5. Para una prueba de correo, haz que un producto supere su mínimo y luego registra una salida que lo deje nuevamente en el mínimo o por debajo. Revisa también la carpeta de spam.
+
+En desarrollo, si no se configura SMTP, Django utiliza el backend de consola y muestra el contenido del mensaje en la terminal en lugar de enviarlo. No subas `.env` ni contraseñas SMTP al repositorio; comparte solo `.env.example`.
+
