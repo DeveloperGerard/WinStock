@@ -147,14 +147,24 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR/ "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Email para alertas de stock.
+# En desarrollo, el backend de consola imprime los correos en la terminal.
+# Para enviar correos reales, configura EMAIL_BACKEND y las variables SMTP en .env.
+EMAIL_BACKEND = config(
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.console.EmailBackend",
+)
+EMAIL_HOST = config("EMAIL_HOST", default="")
+EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
+EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
+EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=False, cast=bool)
+EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+DEFAULT_FROM_EMAIL = config(
+    "DEFAULT_FROM_EMAIL",
+    default=EMAIL_HOST_USER or "no-reply@localhost",
+)
+WINSTOCK_BASE_URL = config("WINSTOCK_BASE_URL", default="")
 
 # Configuración Web Push (las claves se generan una sola vez y se guardan en .env).
 VAPID_PUBLIC_KEY = config("VAPID_PUBLIC_KEY", default="")

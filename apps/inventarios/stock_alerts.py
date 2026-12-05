@@ -4,6 +4,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.mail import send_mail
 from django.db.models import F, Q
 
 from .models import PushSubscription
@@ -32,6 +33,55 @@ def push_configurado():
         and _private_key()
         and settings.VAPID_ADMIN_EMAIL
     )
+
+
+def email_configurado():
+    """Indica si hay un backend SMTP listo para enviar correos reales."""
+    return bool(
+        settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend"
+        and settings.EMAIL_HOST
+        and settings.EMAIL_HOST_USER
+        and settings.EMAIL_HOST_PASSWORD
+        and settings.DEFAULT_FROM_EMAIL
+    )
+
+
+def _enviar_email_stock_bajo(usuario, *, nombre, cantidad, minimo, unidad, url):
+    """Envía un aviso al correo del usuario autorizado para el inventario."""
+    destinatario = (getattr(usuario, "email", "") or "").strip()
+    if not destinatario:
+        logger.info("Se omitió correo de stock bajo: el usuario %s no tiene email.", usuario.pk)
+        return False
+
+    if not email_configurado():
+        logger.warning(
+            "SMTP no está configurado; no se envió el correo de stock bajo a %s.",
+            destinatario,
+        )
+        return False
+
+    base_url = (getattr(settings, "WINSTOCK_BASE_URL", "") or "").rstrip("/")
+    enlace = f"{base_url}{url}" if base_url else url
+    asunto = f"WinStock | Stock bajo: {nombre}"
+    mensaje = (
+        f"Hola {usuario.get_full_name() or usuario.get_username()},\n\n"
+        f"El inventario de {nombre} ha llegado a su stock mínimo o está por debajo.\n\n"
+        f"Stock disponible: {cantidad} {unidad}\n"
+        f"Stock mínimo: {minimo} {unidad}\n\n"
+        f"Revisa el inventario en WinStock: {enlace}\n\n"
+        "Este es un aviso automático de WinStock."
+    )
+    try:
+        return bool(send_mail(
+            subject=asunto,
+            message=mensaje,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[destinatario],
+            fail_silently=False,
+        ))
+    except Exception:
+        logger.exception("No se pudo enviar el correo de stock bajo a %s.", destinatario)
+        return False
 
 
 def _enviar_a_suscripcion(suscripcion, payload):
@@ -78,8 +128,19 @@ def _usuarios_con_acceso(clave_inventario):
 
 
 def notificar_stock_bajo(*, clave_inventario, nombre, cantidad, minimo, unidad, url):
-    """Notifica a administradores y funcionarios con acceso al inventario afectado."""
-    usuarios = _usuarios_con_acceso(clave_inventario)
+    """Notifica por push y correo a usuarios autorizados para el inventario afectado."""
+    usuarios = list(_usuarios_con_acceso(clave_inventario))
+    correos_enviados = 0
+    for usuario in usuarios:
+        correos_enviados += int(_enviar_email_stock_bajo(
+            usuario,
+            nombre=nombre,
+            cantidad=cantidad,
+            minimo=minimo,
+            unidad=unidad,
+            url=url,
+        ))
+
     payload = {
         "title": f"Stock bajo: {nombre}",
         "body": f"Quedan {cantidad} {unidad}. Mínimo configurado: {minimo} {unidad}.",
@@ -91,6 +152,12 @@ def notificar_stock_bajo(*, clave_inventario, nombre, cantidad, minimo, unidad, 
     suscripciones = PushSubscription.objects.filter(usuario__in=usuarios)
     for suscripcion in suscripciones.iterator():
         total += int(_enviar_a_suscripcion(suscripcion, payload))
+    logger.info(
+        "Alerta de stock bajo para %s: %s correo(s) enviados y %s notificación(es) push enviadas.",
+        nombre,
+        correos_enviados,
+        total,
+    )
     return total
 
 
