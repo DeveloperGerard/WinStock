@@ -1,14 +1,16 @@
 from types import SimpleNamespace
 
 from django import forms
+from django.contrib.auth.models import AnonymousUser
+from django.core.exceptions import PermissionDenied
 from django.template.loader import render_to_string
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
-from django.urls import path, resolve, reverse
+from django.urls import get_resolver, path, resolve, reverse
 
 from apps.alimentos.models import Alimento, Movimientos_alimentos
 from apps.lotes_ganado.models import Lote
 from apps.raciones.models import Detalle_racion, Racion_diaria
-from .forms import CrearFuncionarioForm
+from .forms import CrearFuncionarioForm, EditarFuncionarioForm
 from .models import Funcionario, Rol
 
 
@@ -18,6 +20,19 @@ class LoginPWATemplateTests(SimpleTestCase):
 
         self.assertIn('rel="manifest" href="/static/manifest.webmanifest"', html)
         self.assertIn('navigator.serviceWorker.register("/service-worker.js")', html)
+
+    def test_forbidden_handler_renders_error_page_with_navigation_options(self):
+        request = RequestFactory().get("/cuentas/")
+        request.user = SimpleNamespace(is_authenticated=False)
+        handler = get_resolver().resolve_error_handler(403)
+
+        response = handler(request, PermissionDenied())
+        html = response.content.decode()
+
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("Acceso denegado", html)
+        self.assertIn(reverse("funcionarios:inicio"), html)
+        self.assertIn(reverse("funcionarios:iniciarSesion"), html)
 
     def test_service_worker_caches_the_home_snapshot_for_offline_use(self):
         response = self.client.get("/service-worker.js")
@@ -29,7 +44,7 @@ class LoginPWATemplateTests(SimpleTestCase):
 
     def test_base_template_offers_pwa_installation(self):
         request = RequestFactory().get("/")
-        request.user = SimpleNamespace(rol=SimpleNamespace(nombre="adm"))
+        request.user = AnonymousUser()
         request.resolver_match = resolve("/")
         html = render_to_string("base.html", {"request": request}, request=request)
 
@@ -41,7 +56,7 @@ class LoginPWATemplateTests(SimpleTestCase):
 
     def test_accounts_offline_snapshot_is_read_only(self):
         request = RequestFactory().get("/cuentas/", {"offline_snapshot": "1"})
-        request.user = SimpleNamespace(rol=SimpleNamespace(nombre="adm"))
+        request.user = AnonymousUser()
         request.resolver_match = resolve("/cuentas/")
         html = render_to_string(
             "cuentas.html",
@@ -116,6 +131,38 @@ class FuncionarioAccountCreationTests(TestCase):
         nuevo_funcionario = Funcionario.objects.get(rut="22222222-2")
         self.assertTrue(nuevo_funcionario.is_active)
         self.assertEqual(nuevo_funcionario.rol.nombre, "fun")
+
+    def test_rut_visible_but_cannot_be_changed_during_edit(self):
+        funcionario_role = Rol.objects.get(nombre="fun")
+        funcionario = Funcionario.objects.create_user(
+            rut="22222222-2",
+            password="Clave-Funcionario-2026!",
+            first_name="Ana",
+            last_name="Prueba",
+            email="ana-edicion@example.com",
+            rol=funcionario_role,
+        )
+        url = reverse("funcionarios:editarFuncionario", args=[funcionario.uuid])
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="rut"')
+        self.assertTrue(response.context["form"].fields["rut"].disabled)
+        self.assertIn("disabled", str(response.context["form"]["rut"]))
+
+        response = self.client.post(url, {
+            "rut": "RUT-MANIPULADO",
+            "first_name": "Ana María",
+            "last_name": "Prueba",
+            "email": funcionario.email,
+            "phone_number": "",
+            "rol": str(funcionario_role.pk),
+        })
+
+        self.assertRedirects(response, reverse("funcionarios:cuentas"))
+        funcionario.refresh_from_db()
+        self.assertEqual(funcionario.rut, "22222222-2")
+        self.assertEqual(funcionario.first_name, "Ana María")
 
 
 class PasswordStorageAndLengthTests(TestCase):

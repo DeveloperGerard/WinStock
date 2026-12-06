@@ -6,6 +6,7 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'crear_insumo.css' %}">{% endblock %}
 
 {% block content %}
+{% if permisos_inventario.insumos.agregar %}
 <section class="registro-insumo">
   <div class="registro-insumo__intro">
     <div>
@@ -37,4 +38,6 @@
     </div>
   </form>
 </section>
+{% endif %}
+{% include "insumos/_filtro_unidades_js.html" %}
 {% endblock %}

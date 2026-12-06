@@ -86,7 +86,7 @@ self.addEventListener('message', (event) => {
   // así no hace falta haberlas visitado una por una antes de quedar offline.
   if (event.data.type === 'WARM_PAGES') {
     event.waitUntil(
-      warmPages().catch((error) => {
+      warmPages(event.data.paths).catch((error) => {
         console.warn('No se pudieron precalentar las páginas:', error);
       })
     );
@@ -154,9 +154,14 @@ async function saveAllowedPage(response, url) {
   await pages.put(pageCacheKey(url), toStore);
 }
 
-async function warmPages() {
+async function warmPages(allowedPaths) {
+  const pagesToWarm = Array.isArray(allowedPaths)
+    ? SNAPSHOT_PAGES.filter(([key]) => allowedPaths.includes(key))
+    : SNAPSHOT_PAGES;
+  if (!pagesToWarm.length) return;
+
   const pages = await caches.open(PAGES_CACHE_NAME);
-  for (const [key, source] of SNAPSHOT_PAGES) {
+  for (const [key, source] of pagesToWarm) {
     try {
       const response = await fetch(new URL(source, self.location.origin), {
         credentials: 'same-origin'

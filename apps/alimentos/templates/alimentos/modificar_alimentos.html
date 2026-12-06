@@ -4,6 +4,7 @@
 {% block page_title %}Modificar alimento{% endblock %}
 
 {% block content %}
+{% if permisos_inventario.alimentos.modificar %}
 <div class="mx-auto" style="max-width: 720px;">
 
   <!-- Encabezado -->
@@ -75,4 +76,5 @@
   });
 })();
 </script>
+{% endif %}
 {% endblock %}

@@ -18,6 +18,7 @@ class Alimento(models.Model):
         help_text="Se enviará una alerta cuando el stock llegue a este nivel o baje de él.",
     )
     stock_bajo_notificado = models.BooleanField(default=False, editable=False)
+    stock_agotado_notificado = models.BooleanField(default=False, editable=False)
     estado = models.BooleanField(default=True)
 
     def __str__(self):

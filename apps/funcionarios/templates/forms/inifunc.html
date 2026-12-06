@@ -108,8 +108,23 @@
           </div>
         {% endfor %}
 
-        <button class="btn btn-ws btn-lg w-100 mt-2" type="submit" type="submit" data-solo-online>Iniciar sesión</button>
+        <button class="btn btn-ws btn-lg w-100 mt-2" type="submit" data-solo-online>Iniciar sesión</button>
       </form>
+
+      <!-- Tarjeta para instalar la app (PWA) -->
+      <section class="mt-4 pt-3 border-top" id="install-card" aria-labelledby="install-title" hidden>
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <div>
+            <strong id="install-title" class="d-block small">WinStock en tu dispositivo</strong>
+            <span class="small text-secondary">Instala la app sin necesidad de iniciar sesión.</span>
+          </div>
+          <i class="bi bi-phone fs-5 text-secondary" aria-hidden="true"></i>
+        </div>
+        <button id="install-app" class="btn btn-outline-secondary btn-sm w-100 fw-semibold" type="button" data-solo-online>
+          <i class="bi bi-download me-1"></i>Instalar app
+        </button>
+        <p class="small mt-2 mb-0 text-secondary" id="install-help" role="status" aria-live="polite" hidden></p>
+      </section>
     </div>
   </main>
 
@@ -141,6 +156,68 @@
           .catch((error) => console.error('No se pudo registrar el Service Worker:', error));
       });
     }
+
+    // ---- Instalación de la app (PWA) desde login --------------------------
+    const installCard = document.getElementById('install-card');
+    const installButton = document.getElementById('install-app');
+    const installHelp = document.getElementById('install-help');
+    let installPrompt = null;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isInstalled = window.matchMedia('(display-mode: standalone)').matches ||
+      navigator.standalone === true;
+
+    const showInstallHelp = (message) => {
+      if (!installHelp) return;
+      installHelp.textContent = message;
+      installHelp.hidden = false;
+    };
+
+    if (installCard && !isInstalled) installCard.hidden = false;
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      installPrompt = event;
+      if (installCard) installCard.hidden = false;
+      if (installHelp) installHelp.hidden = true;
+    });
+
+    if (installButton) {
+      installButton.addEventListener('click', async () => {
+        if (!installPrompt) {
+          showInstallHelp(
+            isIOS
+              ? 'En Safari, toca Compartir y elige “Añadir a pantalla de inicio”.'
+              : 'Abre el menú del navegador y elige “Instalar WinStock” o “Instalar aplicación”. Si no aparece, prueba con HTTPS y un navegador compatible.'
+          );
+          return;
+        }
+
+        const promptEvent = installPrompt;
+        installPrompt = null;
+        installButton.disabled = true;
+        if (installHelp) installHelp.hidden = true;
+        try {
+          await promptEvent.prompt();
+          const { outcome } = await promptEvent.userChoice;
+          if (outcome === 'accepted') {
+            if (installCard) installCard.hidden = true;
+          } else {
+            showInstallHelp('Instalación cancelada. Puedes intentarlo de nuevo cuando quieras.');
+          }
+        } catch (error) {
+          console.error('No se pudo abrir el diálogo de instalación:', error);
+          showInstallHelp('No se pudo iniciar la instalación. Prueba desde el menú del navegador.');
+        } finally {
+          installButton.disabled = false;
+        }
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      if (installCard) installCard.hidden = true;
+      installPrompt = null;
+    });
 
     (function () {
       const form = document.getElementById('login-form');

@@ -6,6 +6,7 @@ from django.urls import resolve, reverse
 from apps.funcionarios.models import Funcionario
 from apps.alimentos.models import Alimento
 from apps.raciones.models import Detalle_racion, Racion_diaria
+from apps.inventarios.models import Inventario, Notificacion
 from .models import Lote
 
 
@@ -36,6 +37,11 @@ class LoteRegistrationTests(TestCase):
             email="lote-prueba@example.com",
         )
         self.client.force_login(funcionario)
+        for clave, nombre in (("lotes", "Lotes"), ("raciones", "Raciones")):
+            inventario, _ = Inventario.objects.get_or_create(
+                clave=clave, defaults={"nombre": nombre}
+            )
+            inventario.usuarios.add(funcionario)
 
     def test_valid_lote_is_created_and_available_for_rations(self):
         response = self.client.post(
@@ -50,6 +56,28 @@ class LoteRegistrationTests(TestCase):
         raciones_response = self.client.get(reverse("raciones:raciones"))
         self.assertContains(raciones_response, "vacas en producción - 120")
 
+    def test_disabling_lote_creates_alert_once(self):
+        lote = Lote.objects.create(nombre="Lote alerta", cantidad=12)
+        url = reverse("ganado:cambiar_estado_lote", kwargs={"uuid": lote.uuid})
+
+        self.client.post(url)
+        lote.refresh_from_db()
+        self.assertFalse(lote.activo)
+        self.assertEqual(
+            Notificacion.objects.filter(
+                titulo=f"Lote deshabilitado: {lote.nombre}"
+            ).count(),
+            1,
+        )
+
+        self.client.post(url)
+        self.assertEqual(
+            Notificacion.objects.filter(
+                titulo=f"Lote deshabilitado: {lote.nombre}"
+            ).count(),
+            1,
+        )
+
 
 class LoteEditHistoryTests(TestCase):
     def setUp(self):
@@ -61,6 +89,10 @@ class LoteEditHistoryTests(TestCase):
             email="lote-edicion@example.com",
         )
         self.client.force_login(funcionario)
+        inventario, _ = Inventario.objects.get_or_create(
+            clave="lotes", defaults={"nombre": "Lotes"}
+        )
+        inventario.usuarios.add(funcionario)
         alimento = Alimento.objects.create(nombre="Avena", stock="50.00")
         self.lote = Lote.objects.create(
             nombre="Lote de prueba",
@@ -112,6 +144,10 @@ class LoteTextInjectionTests(TestCase):
             email="lote-xss@example.com",
         )
         self.client.force_login(funcionario)
+        inventario, _ = Inventario.objects.get_or_create(
+            clave="lotes", defaults={"nombre": "Lotes"}
+        )
+        inventario.usuarios.add(funcionario)
 
     def test_script_in_lote_name_is_html_escaped(self):
         nombre = "<script>alert(1)</script>"

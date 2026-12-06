@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% load l10n %}
 
 {% block title %}Insumos{% endblock %}
@@ -22,9 +23,11 @@
     </div>
     {% if not offline_snapshot %}
     <div>
-      <a class="btn btn-ws" href="{% url 'insumos:crear' %}" data-solo-online>
-        <i class="bi bi-plus-lg me-1"></i>Registrar insumo
-      </a>
+      {% if permisos_inventario.insumos.agregar %}
+        <a class="btn btn-ws" href="{% url 'insumos:crear' %}" data-solo-online>
+          <i class="bi bi-plus-lg me-1"></i>Registrar insumo
+        </a>
+      {% endif %}
       <a class="btn btn-outline-ws" href="{% url 'insumos:movimientos' %}">
         <i class="bi bi-clock-history me-1"></i>Historial
       </a>
@@ -69,13 +72,14 @@
   <!-- Listado -->
   <div class="card">
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-hover align-middle mb-0"{% if not offline_snapshot %} data-live-refresh="insumos"{% endif %}>
         <thead class="table-light">
           <tr>
             <th class="ps-3">Nombre</th>
             <th>Categoría</th>
             <th>Cantidad</th>
             <th>Stock mínimo</th>
+            <th>Estado</th>
             {% if not offline_snapshot %}
               <th class="text-end pe-3">Acciones</th>
             {% endif %}
@@ -83,7 +87,7 @@
         </thead>
         <tbody>
           {% for insumo in insumos %}
-            <tr>
+            <tr data-live-row{% if not insumo.activo %} class="text-secondary"{% endif %}>
               <td class="ps-3 fw-medium">{{ insumo.nombre }}</td>
               <td>
                 {% if insumo.categoria %}
@@ -102,9 +106,17 @@
                 {% endif %}
               </td>
               <td class="text-nowrap">{{ insumo.stock_minimo }} <span class="text-secondary small">{{ insumo.get_unidad_display|lower }}</span></td>
+              <td>
+                {% if insumo.activo %}
+                  <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">Activo</span>
+                {% else %}
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Deshabilitado</span>
+                {% endif %}
+              </td>
               {% if not offline_snapshot %}
               <td class="pe-3">
                 <div class="d-flex justify-content-end gap-2 text-nowrap">
+                  {% if permisos_inventario.insumos.modificar %}
                   <button type="button" class="btn btn-ws btn-sm"
                           data-bs-toggle="modal" data-bs-target="#usarModal"
                           data-url="{% url 'insumos:usar' insumo.uuid %}"
@@ -112,22 +124,36 @@
                           data-disponible="{{ insumo.cantidad|unlocalize }}"
                           data-unidad="{{ insumo.get_unidad_display }}"
                           data-solo-online
-                          {% if insumo.cantidad == 0 %}disabled{% endif %}>
+                          {% if not insumo.activo or insumo.cantidad == 0 %}disabled{% endif %}>
                     <i class="bi bi-dash-circle me-1"></i>Usar
                   </button>
+                  {% endif %}
+                  {% if permisos_inventario.insumos.modificar %}
                   <a class="btn btn-outline-ws btn-sm" href="{% url 'insumos:editar' insumo.uuid %}" data-solo-online>
                     <i class="bi bi-pencil me-1"></i>Editar
                   </a>
-                  <a class="btn btn-outline-danger btn-sm" href="{% url 'insumos:eliminar' insumo.uuid %}" data-solo-online>
-                    <i class="bi bi-trash me-1"></i>Eliminar
-                  </a>
+                  {% endif %}
+                  {% if permisos_inventario.insumos.eliminar %}
+                  <form method="post" action="{% url 'insumos:cambiar_estado' insumo.uuid %}" data-solo-online>
+                    {% csrf_token %}
+                    {% if insumo.activo %}
+                      <button class="btn btn-outline-secondary btn-sm" type="submit" data-solo-online>
+                        <i class="bi bi-slash-circle me-1"></i>Deshabilitar
+                      </button>
+                    {% else %}
+                      <button class="btn btn-outline-success btn-sm" type="submit" data-solo-online>
+                        <i class="bi bi-check-circle me-1"></i>Habilitar
+                      </button>
+                    {% endif %}
+                  </form>
+                  {% endif %}
                 </div>
               </td>
               {% endif %}
             </tr>
           {% empty %}
             <tr>
-              <td colspan="{% if offline_snapshot %}4{% else %}5{% endif %}" class="text-center text-secondary py-4">
+              <td colspan="{% if offline_snapshot %}5{% else %}6{% endif %}" class="text-center text-secondary py-4">
                 {% if categoria_seleccionada %}
                   No hay insumos en esta categoría.
                 {% else %}
@@ -143,7 +169,7 @@
 
 </div>
 
-{% if not offline_snapshot %}
+{% if not offline_snapshot and permisos_inventario.insumos.modificar %}
 <!-- Ventana para descontar un insumo -->
 <div class="modal fade" id="usarModal" tabindex="-1" aria-labelledby="usarModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -185,6 +211,7 @@
 </div>
 {% endif %}
 
+{% if not offline_snapshot %}<script src="{% static 'js/live-list-refresh.js' %}" defer></script>{% endif %}
 <script>
   // Aplica el estilo de Bootstrap al select que genera Django.
   document.querySelectorAll('#insumos-filtro select').forEach((el) => el.classList.add('form-select'));

@@ -1,5 +1,6 @@
 from django import forms
 from django.forms import formset_factory
+from django.utils import timezone
 from apps.alimentos.models import Alimento
 from apps.lotes_ganado.models import Lote
 from .models import Racion_diaria
@@ -17,8 +18,15 @@ class RacionForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["fecha"].widget.attrs["min"] = timezone.localdate().isoformat()
         self.fields["lote_id"].queryset = Lote.objects.filter(activo=True).order_by("nombre")
         self.fields["lote_id"].empty_label = "Selecciona un lote"
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data["fecha"]
+        if fecha < timezone.localdate():
+            raise forms.ValidationError("La fecha de la ración no puede ser anterior a hoy.")
+        return fecha
 
 class AlimentoSelect(forms.Select):
     def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):

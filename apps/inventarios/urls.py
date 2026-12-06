@@ -8,4 +8,6 @@ urlpatterns = [
     path("clave-publica/", views.clave_publica, name="clave_publica"),
     path("suscribir/", views.suscribir, name="suscribir"),
     path("desuscribir/", views.desuscribir, name="desuscribir"),
+    path("leer/", views.marcar_leidas, name="marcar_leidas"),
+    path("eliminar/", views.eliminar_notificacion, name="eliminar_notificacion"),
 ]

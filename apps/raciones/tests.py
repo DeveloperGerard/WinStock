@@ -1,13 +1,16 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
+from django.utils import timezone
 from django.urls import resolve
 from django.urls import reverse
 
 from apps.alimentos.models import Alimento, Movimientos_alimentos
 from apps.funcionarios.models import Funcionario
+from apps.inventarios.models import Inventario
 from apps.lotes_ganado.models import Lote
 from .forms import DetalleRacionForm
 from apps.raciones.models import Detalle_racion, Racion_diaria
@@ -44,6 +47,10 @@ class RacionesOfflineViewTests(TestCase):
             last_name="Usuario",
             email="test@example.com",
         )
+        modulo_raciones, _ = Inventario.objects.get_or_create(
+            clave="raciones", defaults={"nombre": "Raciones"}
+        )
+        funcionario.inventarios.add(modulo_raciones)
         self.client.force_login(funcionario)
 
     def test_offline_snapshot_route_returns_read_only_history(self):
@@ -68,15 +75,19 @@ class RacionesStockViewTests(TestCase):
             last_name="Usuario",
             email="test@example.com",
         )
+        modulo_raciones, _ = Inventario.objects.get_or_create(
+            clave="raciones", defaults={"nombre": "Raciones"}
+        )
+        funcionario.inventarios.add(modulo_raciones)
         self.client.force_login(funcionario)
-        self.alimento = Alimento.objects.create(nombre="Avena", stock="10.00")
+        self.alimento = Alimento.objects.create(nombre="Avena", stock=Decimal("10.00"))
         self.lote = Lote.objects.create(nombre="Lote de prueba")
 
-    def _post_racion(self, kg):
+    def _post_racion(self, kg, fecha=None):
         return self.client.post(
             reverse("raciones:raciones"),
             {
-                "fecha": "2026-11-22",
+                "fecha": (fecha or timezone.localdate()).isoformat(),
                 "turno": "Mañana",
                 "lote_id": self.lote.pk,
                 "detalles-TOTAL_FORMS": "1",
@@ -108,6 +119,16 @@ class RacionesStockViewTests(TestCase):
         self.assertEqual(Racion_diaria.objects.count(), 0)
         self.assertEqual(Movimientos_alimentos.objects.count(), 0)
 
+    def test_fecha_anterior_a_hoy_no_crea_racion_ni_modifica_stock(self):
+        ayer = timezone.localdate() - timedelta(days=1)
+        response = self._post_racion("2.50", fecha=ayer)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "La fecha de la ración no puede ser anterior a hoy.")
+        self.alimento.refresh_from_db()
+        self.assertEqual(self.alimento.stock, 10.00)
+        self.assertEqual(Racion_diaria.objects.count(), 0)
+
 
 class RacionesCsrfTests(TestCase):
     def setUp(self):
@@ -120,14 +141,14 @@ class RacionesCsrfTests(TestCase):
         )
         self.client = Client(enforce_csrf_checks=True)
         self.client.force_login(funcionario)
-        self.alimento = Alimento.objects.create(nombre="Avena", stock="10.00")
+        self.alimento = Alimento.objects.create(nombre="Avena", stock=Decimal("10.00"))
         self.lote = Lote.objects.create(nombre="Lote de prueba")
 
     def test_create_ration_post_without_csrf_token_is_rejected(self):
         response = self.client.post(
             reverse("raciones:raciones"),
             {
-                "fecha": "2026-11-22",
+                "fecha": timezone.localdate().isoformat(),
                 "turno": "Mañana",
                 "lote_id": self.lote.pk,
                 "detalles-TOTAL_FORMS": "1",
@@ -154,15 +175,19 @@ class RepeatedFoodDetailsTests(TestCase):
             last_name="Prueba",
             email="racion-repetida@example.com",
         )
+        modulo_raciones, _ = Inventario.objects.get_or_create(
+            clave="raciones", defaults={"nombre": "Raciones"}
+        )
+        funcionario.inventarios.add(modulo_raciones)
         self.client.force_login(funcionario)
-        self.alimento = Alimento.objects.create(nombre="Avena", stock="50.00")
+        self.alimento = Alimento.objects.create(nombre="Avena", stock=Decimal("50.00"))
         self.lote = Lote.objects.create(nombre="Lote de prueba")
 
     def test_repeated_food_rows_are_saved_as_separate_details(self):
         response = self.client.post(
             reverse("raciones:raciones"),
             {
-                "fecha": "2026-11-22",
+                "fecha": timezone.localdate().isoformat(),
                 "turno": "Mañana",
                 "lote_id": self.lote.pk,
                 "detalles-TOTAL_FORMS": "2",
@@ -194,7 +219,7 @@ class RacionDetailConstraintTests(TestCase):
             last_name="Prueba",
             email="detalle-validacion@example.com",
         )
-        self.alimento = Alimento.objects.create(nombre="Avena", stock="20.00")
+        self.alimento = Alimento.objects.create(nombre="Avena", stock=Decimal("20.00"))
         lote = Lote.objects.create(nombre="Lote de prueba")
         self.racion = Racion_diaria.objects.create(
             fecha="2026-11-22",

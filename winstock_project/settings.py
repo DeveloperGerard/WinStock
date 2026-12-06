@@ -164,7 +164,7 @@ DEFAULT_FROM_EMAIL = config(
     "DEFAULT_FROM_EMAIL",
     default=EMAIL_HOST_USER or "no-reply@localhost",
 )
-WINSTOCK_BASE_URL = config("WINSTOCK_BASE_URL", default="")
+WINSTOCK_BASE_URL = config("WINSTOCK_BASE_URL", default="http://127.0.0.1:8000/")
 
 # Configuración Web Push (las claves se generan una sola vez y se guardan en .env).
 VAPID_PUBLIC_KEY = config("VAPID_PUBLIC_KEY", default="")

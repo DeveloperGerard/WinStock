@@ -4,6 +4,7 @@
 {% block page_title %}Sumar stock{% endblock %}
 
 {% block content %}
+{% if permisos_inventario.alimentos.modificar %}
 <div class="container-xl px-0">
   <div class="mb-4">
     <h1 class="h3 fw-bold mb-1">Sumar stock</h1>
@@ -27,4 +28,5 @@
     </div>
   </div>
 </div>
+{% endif %}
 {% endblock %}

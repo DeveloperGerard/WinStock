@@ -120,6 +120,7 @@
             <tr>
               <th class="ps-3">Fecha</th>
               <th>Insumo</th>
+              <th>Tipo</th>
               <th class="text-end">Cantidad</th>
               <th class="text-end">Stock</th>
               <th>Motivo</th>
@@ -131,12 +132,19 @@
               <tr>
                 <td class="ps-3 text-nowrap">{{ m.fecha|date:"d/m/Y H:i" }}</td>
                 <td class="fw-medium">{{ m.insumo_nombre }}</td>
-                <td class="text-end text-nowrap">
+                <td>
                   {% if m.tipo == "uso" %}
-                    <span class="fw-semibold text-danger">−{{ m.cantidad }}</span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                      <i class="bi bi-dash-circle me-1"></i>{{ m.get_tipo_display }}
+                    </span>
                   {% else %}
-                    <span class="fw-semibold text-success">+{{ m.cantidad }}</span>
+                    <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
+                      <i class="bi bi-plus-circle me-1"></i>{{ m.get_tipo_display }}
+                    </span>
                   {% endif %}
+                </td>
+                <td class="text-end text-nowrap">
+                  <span class="fw-semibold">{{ m.cantidad }}</span>
                   <span class="text-secondary small">{{ m.unidad }}</span>
                 </td>
                 <td class="text-end text-nowrap text-secondary small">
@@ -147,7 +155,7 @@
                 <td class="pe-3 text-nowrap">{{ m.responsable.full_name }}</td>
               </tr>
             {% empty %}
-              <tr><td colspan="6" class="text-center text-secondary py-4">No hay movimientos que coincidan con los filtros.</td></tr>
+              <tr><td colspan="7" class="text-center text-secondary py-4">No hay movimientos que coincidan con los filtros.</td></tr>
             {% endfor %}
           </tbody>
         </table>

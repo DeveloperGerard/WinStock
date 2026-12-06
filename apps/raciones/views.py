@@ -1,6 +1,5 @@
 from decimal import Decimal
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -10,11 +9,10 @@ from django.db.models import Prefetch, Sum
 from apps.alimentos.models import Alimento, Movimientos_alimentos
 from .forms import RacionForm, DetalleRacionFormSet, HistorialFiltroForm
 from .models import Detalle_racion, Racion_diaria
-from apps.inventarios.acceso import inventario_requerido
+from apps.inventarios.acceso import inventario_permiso, inventario_requerido
 
 
-@login_required
-@inventario_requerido("alimentos", "lotes")
+@inventario_permiso("raciones", "agregar")
 def raciones(request):
     offline_snapshot = request.GET.get("offline_snapshot") == "1"
     if request.method == "POST":
@@ -31,7 +29,10 @@ def raciones(request):
                         # Bloquea los registros para evitar descuentos simultáneos sobre el mismo stock.
                         ids = sorted({d["alimento"].pk for d in detalles})
                         alimentos = {
-                            a.pk: a for a in Alimento.objects.select_for_update().filter(pk__in=ids, estado=True)
+                            a.pk: a
+                            for a in Alimento.objects.select_for_update()
+                            .filter(pk__in=ids, estado=True)
+                            .order_by("pk")
                         }
                         consumos = {}
                         for detalle in detalles:
@@ -93,8 +94,7 @@ def raciones(request):
 
 
 
-@login_required
-@inventario_requerido("alimentos", "lotes")
+@inventario_requerido("raciones")
 def historial_raciones(request):
     form = HistorialFiltroForm(request.GET or None)
 

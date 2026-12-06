@@ -56,7 +56,7 @@
   <title>{% block title %} {% endblock %} | WinStock</title>
 </head>
 
-<body>
+<body data-warm-paths="{% if user.is_authenticated %}/{% if 'alimentos' in inventarios_permitidos %},/alimentos/,/alimentos/stock/{% endif %}{% if 'insumos' in inventarios_permitidos %},/insumos/{% endif %}{% if 'lotes' in inventarios_permitidos %},/ganado/lotes/{% endif %}{% if 'raciones' in inventarios_permitidos %},/raciones/{% endif %}{% if 'reportes' in inventarios_permitidos %},/reportes/{% endif %}{% if request.user.rol.nombre == 'adm' %},/cuentas/{% endif %}{% endif %}">
   {% with ns=request.resolver_match.namespace name=request.resolver_match.url_name %}
   <div class="app">
 
@@ -79,7 +79,7 @@
               href="{% url 'funcionarios:inicio' %}">
               <i class="fa-solid fa-house fa-fw"></i> Inicio
             </a>
-            {% if "alimentos" in inventarios_permitidos and "lotes" in inventarios_permitidos %}
+            {% if "raciones" in inventarios_permitidos %}
             <a class="nav-link {% if ns == 'raciones' %}active{% endif %}" href="{% url 'raciones:raciones' %}">
               <i class="fa-solid fa-plate-wheat fa-fw"></i> Raciones
             </a>
@@ -99,11 +99,13 @@
               <i class="fa-solid fa-cow fa-fw"></i> Ganado
             </a>
             {% endif %}
-
-            {% if request.user.rol.nombre == "adm" %}
+            {% if "reportes" in inventarios_permitidos %}
             <a class="nav-link {% if ns == 'reportes' %}active{% endif %}" href="{% url 'reportes:index' %}">
               <i class="fa-solid fa-chart-bar fa-fw"></i> Reportes
             </a>
+            {% endif %}
+
+            {% if request.user.rol.nombre == "adm" %}
             <a class="nav-link {% if ns == 'funcionarios' and name == 'cuentas' %}active{% endif %}"
               href="{% url 'funcionarios:cuentas' %}">
               <i class="fa-solid fa-user-group fa-fw"></i> Cuentas
@@ -111,8 +113,30 @@
             {% endif %}
           </nav>
 
+          <!-- Tarjeta para activar alertas de stock (Push) -->
+          <section class="pwa-install-card mt-auto mx-3 mb-2" id="push-card" aria-labelledby="push-title" hidden>
+            <div class="d-flex align-items-start gap-2 mb-3">
+              <span class="pwa-install-card__icon" aria-hidden="true">
+                <i class="bi bi-bell"></i>
+              </span>
+              <div>
+                <strong id="push-title" class="d-block small">Alertas de stock bajo</strong>
+                <p class="small mb-0 opacity-75">Recibe avisos en este dispositivo.</p>
+              </div>
+            </div>
+            <button id="stock-notifications-button"
+              class="btn btn-light btn-sm w-100 fw-semibold" type="button"
+              aria-label="Activar notificaciones de stock" title="Activar notificaciones de stock" data-solo-online
+              data-public-key-url="{% url 'inventarios:clave_publica' %}"
+              data-subscribe-url="{% url 'inventarios:suscribir' %}"
+              data-unsubscribe-url="{% url 'inventarios:desuscribir' %}" hidden>
+              <i class="bi bi-bell me-1" aria-hidden="true"></i>
+              <span id="stock-notifications-label">Activar alertas</span>
+            </button>
+          </section>
+
           <!-- Tarjeta para instalar la app (PWA) -->
-          <section class="pwa-install-card mt-auto mx-3 mb-3" id="install-card" aria-labelledby="install-title" hidden>
+          <section class="pwa-install-card mx-3 mb-3" id="install-card" aria-labelledby="install-title" hidden>
             <div class="d-flex align-items-start gap-2 mb-3">
               <span class="pwa-install-card__icon" aria-hidden="true">
                 <i class="bi bi-phone"></i>
@@ -143,14 +167,16 @@
 
         <h2 class="page-title flex-grow-1">{% block page_title %}Resumen{% endblock %}</h2>
 
-        <button id="stock-notifications-button"
-          class="btn btn-outline-secondary border-0 d-flex align-items-center gap-1" type="button"
-          aria-label="Activar notificaciones de stock" title="Activar notificaciones de stock" data-solo-online
-          data-public-key-url="{% url 'inventarios:clave_publica' %}"
-          data-subscribe-url="{% url 'inventarios:suscribir' %}"
-          data-unsubscribe-url="{% url 'inventarios:desuscribir' %}" hidden>
+        <button id="notifications-center-btn"
+          class="btn btn-outline-secondary border-0 position-relative d-flex align-items-center gap-1" type="button"
+          data-bs-toggle="modal" data-bs-target="#notificacionesModal"
+          aria-label="Banco de notificaciones" title="Notificaciones">
           <i class="bi bi-bell fs-5" aria-hidden="true"></i>
-          <span id="stock-notifications-label" class="d-none d-sm-inline small">Activar alertas</span>
+          <span id="notifications-badge"
+            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+            {% if not notificaciones_no_leidas_count %}hidden{% endif %}>
+            {{ notificaciones_no_leidas_count }}
+          </span>
         </button>
 
         <div class="dropdown">
@@ -206,7 +232,7 @@
       {% endif %}
 
       {% if user.is_authenticated and not inventarios_permitidos %}
-      <div class="small text-white-50 px-3 py-2">No tienes inventarios asignados. Consulta al administrador.</div>
+      <div class="small text-white-50 px-3 py-2">No tienes módulos asignados. Consulta al administrador.</div>
       {% endif %}
       <!-- fin mensajes -->
 
@@ -218,6 +244,66 @@
     </div>
   </div>
   {% endwith %}
+
+  <!-- Modal: Banco de notificaciones -->
+  <div class="modal fade" id="notificacionesModal" tabindex="-1" aria-labelledby="notificacionesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5 fw-semibold mb-0" id="notificacionesModalLabel">
+            <i class="bi bi-bell me-2 text-success"></i>Notificaciones
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body p-0">
+          {% if notificaciones_recientes %}
+            <div class="list-group list-group-flush" id="notifications-list">
+              {% for n in notificaciones_recientes %}
+                <div class="list-group-item py-3 px-3 notification-item {% if not n.leida %}bg-success-subtle bg-opacity-25{% endif %}"
+                     data-notif-id="{{ n.id }}" data-leida="{{ n.leida|yesno:'true,false' }}">
+                  <div class="d-flex align-items-start gap-2">
+                    <a href="{{ n.url }}" class="notification-link flex-grow-1 text-decoration-none">
+                      <div class="d-flex w-100 justify-content-between align-items-start gap-2">
+                        <strong class="small {% if not n.leida %}text-success-emphasis{% endif %}">{{ n.titulo }}</strong>
+                        <small class="text-secondary text-nowrap">{{ n.creada|date:"d/m H:i" }}</small>
+                      </div>
+                      <p class="mb-0 small text-secondary mt-1">{{ n.mensaje }}</p>
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary btn-sm notification-delete"
+                      data-delete-url="{% url 'inventarios:eliminar_notificacion' %}"
+                      aria-label="Eliminar notificación: {{ n.titulo }}" title="Eliminar notificación">
+                      <i class="bi bi-trash" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center text-secondary py-5 px-3">
+              <i class="bi bi-bell-slash fs-2 d-block mb-2"></i>
+              <p class="mb-0 small">No tienes notificaciones recientes.</p>
+            </div>
+          {% endif %}
+        </div>
+        {% if notificaciones_recientes %}
+          <div class="modal-footer justify-content-between" id="notifications-footer">
+            <span class="small text-secondary" id="notifications-unread-text">
+              {% if notificaciones_no_leidas_count %}
+                {{ notificaciones_no_leidas_count }} sin leer
+              {% else %}
+                Todo al día
+              {% endif %}
+            </span>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="mark-all-notifications-read"
+              data-read-url="{% url 'inventarios:marcar_leidas' %}"
+              {% if not notificaciones_no_leidas_count %}disabled{% endif %}>
+              <i class="bi bi-check2-all me-1"></i>Marcar todas como leídas
+            </button>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 
   <!-- ===== Configuración PWA ===== -->
   <script>
@@ -310,12 +396,14 @@
     // El Service Worker conserva estáticos y páginas permitidas. Al entrar con
     // sesión se le pide guardar las páginas de consulta para que funcionen
     // sin conexión aunque no se hayan visitado una por una.
+    const WARM_PAGE_PATHS = (document.body.dataset.warmPaths || '').split(',').filter(Boolean);
+
     function warmServiceWorkerPages() {
-      if (!('serviceWorker' in navigator) || !navigator.onLine) return;
+      if (!('serviceWorker' in navigator) || !navigator.onLine || !WARM_PAGE_PATHS.length) return;
       navigator.serviceWorker.ready
         .then((registration) => {
           if (registration.active) {
-            registration.active.postMessage({ type: 'WARM_PAGES' });
+            registration.active.postMessage({ type: 'WARM_PAGES', paths: WARM_PAGE_PATHS });
           }
         })
         .catch(() => { });
@@ -333,6 +421,7 @@
     // La suscripción se crea solo después de una acción explícita del usuario.
     const stockNotificationButton = document.getElementById('stock-notifications-button');
     const stockNotificationLabel = document.getElementById('stock-notifications-label');
+    const stockNotificationCard = document.getElementById('push-card');
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
     function mostrarEstadoNotificaciones(texto, activo = false) {
@@ -364,18 +453,19 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'No se pudo registrar este dispositivo.');
       mostrarEstadoNotificaciones('Alertas activadas', true);
-      stockNotificationButton.disabled = true;
+      if (stockNotificationCard) stockNotificationCard.hidden = true;
     }
 
     async function prepararNotificacionesStock() {
       if (!stockNotificationButton) return;
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-        stockNotificationButton.hidden = true;
+        if (stockNotificationCard) stockNotificationCard.hidden = true;
         return;
       }
 
-      stockNotificationButton.hidden = false;
       if (Notification.permission === 'denied') {
+        if (stockNotificationCard) stockNotificationCard.hidden = false;
+        stockNotificationButton.hidden = false;
         mostrarEstadoNotificaciones('Notificaciones bloqueadas en el navegador');
         stockNotificationButton.disabled = true;
         return;
@@ -395,6 +485,8 @@
         }
       }
 
+      if (stockNotificationCard) stockNotificationCard.hidden = false;
+      stockNotificationButton.hidden = false;
       mostrarEstadoNotificaciones('Activar alertas');
       stockNotificationButton.disabled = !navigator.onLine;
       stockNotificationButton.addEventListener('click', async () => {
@@ -429,7 +521,11 @@
           await guardarSuscripcionPush(subscription);
         } catch (error) {
           console.error('No se pudieron activar las alertas de stock:', error);
-          mostrarEstadoNotificaciones(error.message || 'No se pudieron activar las alertas');
+          const msg = (error && error.message) || '';
+          const texto = msg.toLowerCase().includes('push service error')
+            ? 'El navegador bloqueó el servicio push (en Brave, activa "Usar servicios de Google para mensajería push" en Configuración > Privacidad).'
+            : (msg || 'No se pudieron activar las alertas');
+          mostrarEstadoNotificaciones(texto);
           stockNotificationButton.disabled = false;
         }
       });
@@ -437,7 +533,7 @@
 
     prepararNotificacionesStock();
     window.addEventListener('online', () => {
-      if (stockNotificationButton && 'Notification' in window && Notification.permission !== 'denied' && !stockNotificationButton.classList.contains('text-success')) {
+      if (stockNotificationButton && !stockNotificationButton.hidden && 'Notification' in window && Notification.permission !== 'denied' && !stockNotificationButton.classList.contains('text-success')) {
         stockNotificationButton.disabled = false;
       }
     });
@@ -502,6 +598,100 @@
     window.addEventListener('appinstalled', () => {
       if (installCard) installCard.hidden = true;
       installPrompt = null;
+    });
+
+    // ---- Banco de notificaciones: marcar como leídas ------------------------
+    const notificationsBadge = document.getElementById('notifications-badge');
+    const notificationsUnreadText = document.getElementById('notifications-unread-text');
+    const markAllReadBtn = document.getElementById('mark-all-notifications-read');
+    const notificationsList = document.getElementById('notifications-list');
+    const notificationsFooter = document.getElementById('notifications-footer');
+
+    const actualizarContadorNotificaciones = (restantes) => {
+      if (notificationsBadge) {
+        notificationsBadge.textContent = restantes;
+        notificationsBadge.hidden = restantes <= 0;
+      }
+      if (notificationsUnreadText) {
+        notificationsUnreadText.textContent = restantes > 0 ? `${restantes} sin leer` : 'Todo al día';
+      }
+      if (markAllReadBtn) {
+        markAllReadBtn.disabled = restantes <= 0;
+      }
+    };
+
+    if (markAllReadBtn) {
+      markAllReadBtn.addEventListener('click', async () => {
+        try {
+          const response = await fetch(markAllReadBtn.dataset.readUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({})
+          });
+          if (!response.ok) return;
+          document.querySelectorAll('.notification-item').forEach((item) => {
+            item.classList.remove('bg-success-subtle', 'bg-opacity-25');
+            item.dataset.leida = 'true';
+            const title = item.querySelector('strong');
+            if (title) title.classList.remove('text-success-emphasis');
+          });
+          actualizarContadorNotificaciones(0);
+        } catch (error) {
+          console.error('No se pudieron marcar las notificaciones como leídas:', error);
+        }
+      });
+    }
+
+    document.querySelectorAll('.notification-item').forEach((item) => {
+      const link = item.querySelector('.notification-link');
+      if (link) link.addEventListener('click', () => {
+        if (item.dataset.leida === 'true' || !markAllReadBtn) return;
+        const id = Number(item.dataset.notifId);
+        if (!id) return;
+        fetch(markAllReadBtn.dataset.readUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          keepalive: true,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+          },
+          body: JSON.stringify({ id })
+        }).catch(() => { });
+      });
+
+      const deleteBtn = item.querySelector('.notification-delete');
+      if (deleteBtn) deleteBtn.addEventListener('click', async () => {
+        const id = Number(item.dataset.notifId);
+        if (!id) return;
+        deleteBtn.disabled = true;
+        try {
+          const response = await fetch(deleteBtn.dataset.deleteUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ id })
+          });
+          if (!response.ok) throw new Error('No se pudo eliminar la notificación.');
+          const data = await response.json();
+          item.remove();
+          actualizarContadorNotificaciones(data.restantes);
+          if (notificationsList && !notificationsList.querySelector('.notification-item')) {
+            notificationsList.innerHTML = '<div class="text-center text-secondary py-5 px-3"><i class="bi bi-bell-slash fs-2 d-block mb-2"></i><p class="mb-0 small">No tienes notificaciones recientes.</p></div>';
+            if (notificationsFooter) notificationsFooter.hidden = true;
+          }
+        } catch (error) {
+          console.error('No se pudo eliminar la notificación:', error);
+          deleteBtn.disabled = false;
+        }
+      });
     });
 
     // ---- Cerrar sesión: desvincula el dispositivo y limpia la caché ----------

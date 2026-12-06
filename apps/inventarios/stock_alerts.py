@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core.mail import send_mail
 from django.db.models import F, Q
 
-from .models import PushSubscription
+from .models import Notificacion, PermisoInventario, PushSubscription
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ def email_configurado():
     )
 
 
-def _enviar_email_stock_bajo(usuario, *, nombre, cantidad, minimo, unidad, url):
+def _enviar_email_stock(usuario, *, nombre, cantidad, minimo, unidad, url, agotado=False):
     """Envía un aviso al correo del usuario autorizado para el inventario."""
     destinatario = (getattr(usuario, "email", "") or "").strip()
     if not destinatario:
@@ -62,15 +62,23 @@ def _enviar_email_stock_bajo(usuario, *, nombre, cantidad, minimo, unidad, url):
 
     base_url = (getattr(settings, "WINSTOCK_BASE_URL", "") or "").rstrip("/")
     enlace = f"{base_url}{url}" if base_url else url
-    asunto = f"WinStock | Stock bajo: {nombre}"
-    mensaje = (
-        f"Hola {usuario.get_full_name() or usuario.get_username()},\n\n"
-        f"El inventario de {nombre} ha llegado a su stock mínimo o está por debajo.\n\n"
-        f"Stock disponible: {cantidad} {unidad}\n"
-        f"Stock mínimo: {minimo} {unidad}\n\n"
-        f"Revisa el inventario en WinStock: {enlace}\n\n"
-        "Este es un aviso automático de WinStock."
+    asunto = f"WinStock | {'Stock agotado' if agotado else 'Stock bajo'}: {nombre}"
+    detalle = (
+        f"El inventario de {nombre} se ha agotado."
+        if agotado
+        else f"El inventario de {nombre} ha llegado a su stock mínimo o está por debajo."
     )
+    detalle_stock = f"Stock disponible: {cantidad} {unidad}"
+    if not agotado:
+        detalle_stock += f"\nStock mínimo: {minimo} {unidad}"
+    mensaje = f"""Hola {usuario.get_full_name() or usuario.get_username()},
+
+{detalle}
+
+{detalle_stock}
+Revisa el inventario en WinStock: {enlace}
+
+Este es un aviso automático de WinStock."""
     try:
         return bool(send_mail(
             subject=asunto,
@@ -81,6 +89,37 @@ def _enviar_email_stock_bajo(usuario, *, nombre, cantidad, minimo, unidad, url):
         ))
     except Exception:
         logger.exception("No se pudo enviar el correo de stock bajo a %s.", destinatario)
+        return False
+
+
+def _enviar_email_alerta(usuario, *, asunto, mensaje, url):
+    destinatario = (getattr(usuario, "email", "") or "").strip()
+    if not destinatario:
+        logger.info("Se omitió correo de alerta: el usuario %s no tiene email.", usuario.pk)
+        return False
+    if not email_configurado():
+        logger.warning("SMTP no está configurado; no se envió el correo de alerta a %s.", destinatario)
+        return False
+
+    base_url = (getattr(settings, "WINSTOCK_BASE_URL", "") or "").rstrip("/")
+    enlace = f"{base_url}{url}" if base_url else url
+    cuerpo = f"""Hola {usuario.get_full_name() or usuario.get_username()},
+
+{mensaje}
+
+Revisa el inventario en WinStock: {enlace}
+
+Este es un aviso automático de WinStock."""
+    try:
+        return bool(send_mail(
+            subject=f"WinStock | {asunto}",
+            message=cuerpo,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[destinatario],
+            fail_silently=False,
+        ))
+    except Exception:
+        logger.exception("No se pudo enviar el correo de alerta a %s.", destinatario)
         return False
 
 
@@ -122,9 +161,21 @@ def _enviar_a_suscripcion(suscripcion, payload):
 
 def _usuarios_con_acceso(clave_inventario):
     Usuario = get_user_model()
-    return Usuario.objects.filter(is_active=True).filter(
-        Q(rol__nombre="adm") | Q(inventarios__clave=clave_inventario)
-    ).distinct()
+    permisos_sin_lectura = PermisoInventario.objects.filter(
+        inventario__clave=clave_inventario,
+        puede_leer=False,
+    ).values("usuario_id")
+    return (
+        Usuario.objects.filter(is_active=True)
+        .filter(
+            Q(rol__nombre="adm")
+            | (
+                Q(inventarios__clave=clave_inventario)
+                & ~Q(pk__in=permisos_sin_lectura)
+            )
+        )
+        .distinct()
+    )
 
 
 def notificar_stock_bajo(*, clave_inventario, nombre, cantidad, minimo, unidad, url):
@@ -132,7 +183,7 @@ def notificar_stock_bajo(*, clave_inventario, nombre, cantidad, minimo, unidad, 
     usuarios = list(_usuarios_con_acceso(clave_inventario))
     correos_enviados = 0
     for usuario in usuarios:
-        correos_enviados += int(_enviar_email_stock_bajo(
+        correos_enviados += int(_enviar_email_stock(
             usuario,
             nombre=nombre,
             cantidad=cantidad,
@@ -148,6 +199,17 @@ def notificar_stock_bajo(*, clave_inventario, nombre, cantidad, minimo, unidad, 
         "tag": f"stock-bajo-{clave_inventario}-{nombre}",
     }
 
+    if usuarios:
+        Notificacion.objects.bulk_create([
+            Notificacion(
+                usuario=usuario,
+                titulo=payload["title"],
+                mensaje=payload["body"],
+                url=url,
+            )
+            for usuario in usuarios
+        ])
+
     total = 0
     suscripciones = PushSubscription.objects.filter(usuario__in=usuarios)
     for suscripcion in suscripciones.iterator():
@@ -159,6 +221,91 @@ def notificar_stock_bajo(*, clave_inventario, nombre, cantidad, minimo, unidad, 
         total,
     )
     return total
+
+
+def notificar_stock_agotado(*, clave_inventario, nombre, cantidad, unidad, url):
+    """Notifica por push y correo cuando un producto llega a stock cero."""
+    usuarios = list(_usuarios_con_acceso(clave_inventario))
+    correos_enviados = 0
+    for usuario in usuarios:
+        correos_enviados += int(_enviar_email_stock(
+            usuario,
+            nombre=nombre,
+            cantidad=cantidad,
+            minimo=0,
+            unidad=unidad,
+            url=url,
+            agotado=True,
+        ))
+
+    payload = {
+        "title": f"Stock agotado: {nombre}",
+        "body": f"{nombre} llegó a 0 {unidad}.",
+        "url": url,
+        "tag": f"stock-agotado-{clave_inventario}-{nombre}",
+    }
+    if usuarios:
+        Notificacion.objects.bulk_create([
+            Notificacion(
+                usuario=usuario,
+                titulo=payload["title"],
+                mensaje=payload["body"],
+                url=url,
+            )
+            for usuario in usuarios
+        ])
+
+    total = 0
+    suscripciones = PushSubscription.objects.filter(usuario__in=usuarios)
+    for suscripcion in suscripciones.iterator():
+        total += int(_enviar_a_suscripcion(suscripcion, payload))
+    logger.info(
+        "Alerta de stock agotado para %s: %s correo(s) enviados y %s notificación(es) push enviadas.",
+        nombre,
+        correos_enviados,
+        total,
+    )
+    return total
+
+
+def notificar_deshabilitacion(*, clave_inventario, tipo, nombre, objeto_id, url):
+    """Notifica por banco, correo y push cuando se deshabilita un elemento."""
+    titulo = f"{tipo} deshabilitado: {nombre}"
+    mensaje = f"El {tipo.lower()} {nombre} fue deshabilitado."
+    usuarios = list(_usuarios_con_acceso(clave_inventario))
+
+    if usuarios:
+        Notificacion.objects.bulk_create([
+            Notificacion(
+                usuario=usuario,
+                titulo=titulo,
+                mensaje=mensaje,
+                url=url,
+            )
+            for usuario in usuarios
+        ])
+
+    correos_enviados = sum(
+        int(_enviar_email_alerta(usuario, asunto=titulo, mensaje=mensaje, url=url))
+        for usuario in usuarios
+    )
+    payload = {
+        "title": titulo,
+        "body": mensaje,
+        "url": url,
+        "tag": f"inventario-deshabilitado-{clave_inventario}-{objeto_id}",
+    }
+    total_push = sum(
+        int(_enviar_a_suscripcion(suscripcion, payload))
+        for suscripcion in PushSubscription.objects.filter(usuario__in=usuarios).iterator()
+    )
+    logger.info(
+        "Aviso de deshabilitación de %s: %s correo(s) y %s push enviados.",
+        nombre,
+        correos_enviados,
+        total_push,
+    )
+    return {"correos": correos_enviados, "push": total_push}
 
 
 def enviar_resumen_inicial(usuario, endpoint):
@@ -184,7 +331,7 @@ def enviar_resumen_inicial(usuario, endpoint):
 
     if "insumos" in claves:
         cantidad_insumos = Insumo.objects.filter(
-            cantidad__lte=F("stock_minimo")
+            activo=True, cantidad__lte=F("stock_minimo")
         ).count()
         if cantidad_insumos:
             cantidades.append(f"{cantidad_insumos} insumo(s)")
@@ -192,7 +339,7 @@ def enviar_resumen_inicial(usuario, endpoint):
 
     if cantidades:
         cuerpo = " y ".join(cantidades) + " están en su mínimo o por debajo."
-        url = urls[0] if len(urls) == 1 else "/"
+        url = urls[0]
         title = "WinStock: inventario con stock bajo"
     else:
         cuerpo = "Este dispositivo recibirá avisos cuando un producto llegue a su stock mínimo."

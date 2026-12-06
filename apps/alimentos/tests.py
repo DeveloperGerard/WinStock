@@ -1,13 +1,16 @@
 from django.contrib.auth.models import AnonymousUser
+from django.db import IntegrityError, transaction
 from django.template.loader import render_to_string
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .forms import AlimentoForm
 from .models import Alimento
 from apps.funcionarios.models import Funcionario
 from apps.lotes_ganado.models import Lote
 from apps.raciones.models import Detalle_racion, Racion_diaria
+from apps.inventarios.models import Inventario, Notificacion
 
 
 class AlimentosOfflineTemplateTests(SimpleTestCase):
@@ -18,7 +21,7 @@ class AlimentosOfflineTemplateTests(SimpleTestCase):
         )
         request.user = AnonymousUser()
         html = render_to_string(
-            "alimentos/alimentos.html",
+            "alimentos/agregar_alimentos.html",
             {"alimentos": [], "form": None, "offline_snapshot": True},
             request=request,
         )
@@ -39,13 +42,18 @@ class AlimentosViewsTests(TestCase):
             email="test@example.com",
         )
         self.client.force_login(funcionario)
+        for clave, nombre in (("alimentos", "Alimentos"), ("raciones", "Raciones")):
+            inventario, _ = Inventario.objects.get_or_create(
+                clave=clave, defaults={"nombre": nombre}
+            )
+            inventario.usuarios.add(funcionario)
 
     def test_inicio_muestra_plantilla_inicio(self):
         response = self.client.get("/")
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "inicio.html")
-        self.assertContains(response, "css/inicio.css")
+        self.assertContains(response, "Resumen de la gestión")
 
     def test_inicio_offline_snapshot_is_read_only(self):
         response = self.client.get("/", {"offline_snapshot": "1"})
@@ -53,7 +61,7 @@ class AlimentosViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "inicio.html")
         self.assertContains(response, 'name="winstock-offline-snapshot"')
-        self.assertContains(response, "Existencias de alimentos")
+        self.assertContains(response, "Alimentos")
 
     def test_crear_alimento(self):
         response = self.client.post(
@@ -71,11 +79,11 @@ class AlimentosViewsTests(TestCase):
             reverse("alimentos:modificar_alimentos", args=[alimento.pk])
         )
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "alimentos/alimentos.css")
+        self.assertContains(page, "Modificar alimento")
 
         response = self.client.post(
             reverse("alimentos:modificar_alimentos", args=[alimento.pk]),
-            {"nombre": "Maíz", "stock": "15.00"},
+            {"nombre": "Maíz", "stock": "15.00", "motivo": "Ajuste de prueba"},
         )
 
         self.assertRedirects(response, reverse("alimentos:editar_alimentos"))
@@ -87,7 +95,7 @@ class AlimentosViewsTests(TestCase):
         response = self.client.get(reverse("alimentos:editar_alimentos"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "alimentos/alimentos.css")
+        self.assertContains(response, "Administrar alimentos")
 
     def test_deshabilitar_alimento_solo_acepta_post(self):
         alimento = Alimento.objects.create(nombre="Avena")
@@ -99,6 +107,20 @@ class AlimentosViewsTests(TestCase):
         self.assertRedirects(response, reverse("alimentos:editar_alimentos"))
         alimento.refresh_from_db()
         self.assertFalse(alimento.estado)
+        self.assertEqual(
+            Notificacion.objects.filter(
+                titulo=f"Alimento deshabilitado: {alimento.nombre}"
+            ).count(),
+            1,
+        )
+
+        self.client.post(reverse("alimentos:habilitar_alimentos", args=[alimento.pk]))
+        self.assertEqual(
+            Notificacion.objects.filter(
+                titulo=f"Alimento deshabilitado: {alimento.nombre}"
+            ).count(),
+            1,
+        )
 
     def test_stock_muestra_solo_alimentos_activos(self):
         Alimento.objects.create(nombre="Avena", stock="25.00")
@@ -107,9 +129,9 @@ class AlimentosViewsTests(TestCase):
         response = self.client.get(reverse("alimentos:quedastock"))
 
         self.assertContains(response, "Avena")
-        self.assertContains(response, "25,00")
+        self.assertContains(response, "25")
         self.assertNotContains(response, "Maíz")
-        self.assertContains(response, "alimentos/alimentos.css")
+        self.assertContains(response, "Alimentos activos")
 
     def test_lista_de_alimentos_muestra_el_stock_actual(self):
         Alimento.objects.create(nombre="Brócoli", stock="12.50")
@@ -135,6 +157,10 @@ class AlimentosCsrfTests(TestCase):
         )
         self.client = Client(enforce_csrf_checks=True)
         self.client.force_login(funcionario)
+        inventario, _ = Inventario.objects.get_or_create(
+            clave="alimentos", defaults={"nombre": "Alimentos"}
+        )
+        inventario.usuarios.add(funcionario)
 
     def test_create_food_post_without_csrf_token_is_rejected(self):
         response = self.client.post(
@@ -158,11 +184,10 @@ class AlimentoValidationAndDatabaseTests(TestCase):
         self.assertFalse(negative_stock_form.is_valid())
         self.assertIn("stock", negative_stock_form.errors)
 
-    def test_database_accepts_negative_stock_without_check_constraint(self):
-        alimento = Alimento.objects.create(nombre="Stock negativo", stock="-10.00")
-
-        alimento.refresh_from_db()
-        self.assertEqual(alimento.stock, -10.00)
+    def test_database_rejects_negative_stock_with_check_constraint(self):
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Alimento.objects.create(nombre="Stock negativo", stock="-10.00")
 
 
 class AlimentoManagementHistoryTests(TestCase):
@@ -175,6 +200,11 @@ class AlimentoManagementHistoryTests(TestCase):
             email="alimento-historial@example.com",
         )
         self.client.force_login(funcionario)
+        for clave, nombre in (("alimentos", "Alimentos"), ("raciones", "Raciones")):
+            inventario, _ = Inventario.objects.get_or_create(
+                clave=clave, defaults={"nombre": nombre}
+            )
+            inventario.usuarios.add(funcionario)
         self.alimento = Alimento.objects.create(nombre="Avena", stock="20.00")
         self.otro_alimento = Alimento.objects.create(nombre="Maíz", stock="20.00")
         lote = Lote.objects.create(nombre="Lote con ración")
@@ -190,7 +220,7 @@ class AlimentoManagementHistoryTests(TestCase):
             kg="5.00",
         )
 
-    def test_duplicate_food_name_is_accepted_by_edit_form(self):
+    def test_duplicate_food_name_is_rejected_by_edit_form(self):
         response = self.client.post(
             reverse(
                 "alimentos:modificar_alimentos",
@@ -199,8 +229,8 @@ class AlimentoManagementHistoryTests(TestCase):
             {"nombre": self.alimento.nombre, "stock": "20.00"},
         )
 
-        self.assertRedirects(response, reverse("alimentos:editar_alimentos"))
-        self.assertEqual(Alimento.objects.filter(nombre="Avena").count(), 2)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Alimento.objects.filter(nombre="Avena").count(), 1)
 
     def test_disabling_food_hides_it_from_new_use_and_keeps_history(self):
         response = self.client.post(
@@ -211,17 +241,19 @@ class AlimentoManagementHistoryTests(TestCase):
         self.alimento.refresh_from_db()
         self.assertFalse(self.alimento.estado)
         self.assertTrue(Detalle_racion.objects.filter(pk=self.detalle.pk).exists())
-        self.assertNotContains(
-            self.client.get(reverse("alimentos:quedastock")),
-            "Avena",
+        stock_response = self.client.get(reverse("alimentos:quedastock"))
+        self.assertFalse(
+            stock_response.context["alimentos"].filter(pk=self.alimento.pk).exists()
         )
         self.assertContains(
             self.client.get(reverse("alimentos:crearalimentos")),
             "Avena",
         )
-        self.assertNotContains(
-            self.client.get(reverse("raciones:raciones")),
-            "Avena",
+        raciones_response = self.client.get(reverse("raciones:raciones"))
+        self.assertFalse(
+            raciones_response.context["formset"].forms[0]["alimento"]
+            .field.queryset.filter(pk=self.alimento.pk)
+            .exists()
         )
 
 
@@ -235,6 +267,10 @@ class AlimentoTextInjectionTests(TestCase):
             email="alimento-xss@example.com",
         )
         self.client.force_login(funcionario)
+        inventario, _ = Inventario.objects.get_or_create(
+            clave="alimentos", defaults={"nombre": "Alimentos"}
+        )
+        inventario.usuarios.add(funcionario)
 
     def test_sql_and_script_text_is_stored_as_text_and_html_escaped(self):
         nombre = "' OR 1=1 -- <script>alert(1)</script>"

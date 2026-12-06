@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
@@ -10,6 +11,11 @@ class Categoria(models.Model):
     categoria_id = models.BigAutoField(primary_key=True)
     nombre = models.CharField(max_length=50, unique=True)
     descripcion = models.TextField(blank=True)
+    unidades_permitidas = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Unidades permitidas para esta categoría. Si está vacío, se permiten todas.",
+    )
 
     class Meta:
         ordering = ["nombre"]
@@ -17,8 +23,25 @@ class Categoria(models.Model):
     def __str__(self):
         return self.nombre
 
+    def obtener_unidades_permitidas(self):
+        """Retorna las claves de unidad válidas; si no hay restricción, todas."""
+        if not self.unidades_permitidas:
+            return [clave for clave, _ in Insumo.UNIDADES]
+        return [u for u in self.unidades_permitidas if u in Insumo.UNIDADES_DICT]
+
 
 class Insumo(models.Model):
+    UNIDADES = [
+        ("Litros", "Litros"),
+        ("Kilogramos", "Kilogramos"),
+        ("Metros", "Metros"),
+        ("Unidades", "Unidades"),
+        ("Tambor", "Tambor"),
+        ("Bidón", "Bidón"),
+        ("Caja", "Caja"),
+    ]
+    UNIDADES_DICT = dict(UNIDADES)
+
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     nombre = models.CharField(max_length=40, unique=True)
     cantidad = models.IntegerField(validators=[MinValueValidator(0)])
@@ -29,14 +52,10 @@ class Insumo(models.Model):
         help_text="Se enviará una alerta cuando la cantidad llegue a este nivel o baje de él.",
     )
     stock_bajo_notificado = models.BooleanField(default=False, editable=False)
+    stock_agotado_notificado = models.BooleanField(default=False, editable=False)
     unidad = models.CharField(
         max_length=20,
-        choices=[
-            ("Litros", "Litros"),
-            ("Kilogramos", "Kilogramos"),
-            ("Metros", "Metros"),
-            ("Unidades", "Unidades"),
-        ],
+        choices=UNIDADES,
     )
     categoria = models.ForeignKey(
         Categoria,
@@ -45,6 +64,7 @@ class Insumo(models.Model):
         null=True,
         blank=True,
     )
+    activo = models.BooleanField(default=True)
 
     class Meta:  # instrucciones adicionales para este modelo
         constraints = [  # restricciones
@@ -56,6 +76,19 @@ class Insumo(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    def clean(self):
+        super().clean()
+        if self.categoria_id and self.unidad:
+            permitidas = self.categoria.obtener_unidades_permitidas()
+            if self.unidad not in permitidas:
+                etiquetas = ", ".join(permitidas)
+                raise ValidationError({
+                    "unidad": (
+                        f'La unidad "{self.unidad}" no está permitida para la categoría '
+                        f'"{self.categoria.nombre}". Opciones válidas: {etiquetas}.'
+                    )
+                })
 
 
 class MovimientoInsumo(models.Model):

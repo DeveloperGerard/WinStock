@@ -15,7 +15,7 @@ from apps.inventarios.acceso import inventario_requerido, claves_permitidas
 @login_required
 def inicio(request):
     claves = claves_permitidas(request.user)
-    puede_raciones = {"alimentos", "lotes"} <= claves
+    puede_raciones = "raciones" in claves
 
     ultimas_raciones = (
         Racion_diaria.objects

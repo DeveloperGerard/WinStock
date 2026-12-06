@@ -8,9 +8,9 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from apps.alimentos.models import Alimento, Movimientos_alimentos
-from apps.funcionarios.decorators import rol_requerido
 from apps.funcionarios.models import Funcionario
 from apps.insumos.models import Categoria, Insumo, MovimientoInsumo
+from apps.inventarios.acceso import inventario_requerido
 from datetime import datetime, timedelta
 from decimal import Decimal
 from django.core.paginator import Paginator
@@ -26,7 +26,7 @@ BORDE = Border(
 )
 
 
-@rol_requerido("adm")
+@inventario_requerido("reportes")
 def index(request):
     filtro_alimento = request.GET.get("alimento_q", "").strip()
     filtro_insumo = request.GET.get("insumo_q", "").strip()
@@ -69,12 +69,14 @@ def index(request):
 
 def obtener_datos_reporte(filtro_alimento="", filtro_insumo="", categoria_id="", estado="todos"):
     alimentos = Alimento.objects.order_by("-estado", "nombre")  # activos primero
-    insumos = Insumo.objects.select_related("categoria").order_by("categoria__nombre", "nombre")
+    insumos = Insumo.objects.select_related("categoria").order_by("-activo", "categoria__nombre", "nombre")
 
     if estado == "activos":
         alimentos = alimentos.filter(estado=True)
+        insumos = insumos.filter(activo=True)
     elif estado == "inactivos":
         alimentos = alimentos.filter(estado=False)
+        insumos = insumos.filter(activo=False)
 
     if filtro_alimento:
         alimentos = alimentos.filter(nombre__icontains=filtro_alimento)
@@ -110,18 +112,19 @@ def exportar_excel(alimentos, insumos):
     )
     _crear_hoja(
         wb, "Insumos",
-        ["Nombre", "Categoría", "Cantidad", "Unidad", "Estado"],
+        ["Nombre", "Categoría", "Cantidad", "Unidad", "Estado", "Stock"],
         [
             [
                 i.nombre,
                 i.categoria.nombre if i.categoria else "Sin categoría",
                 i.cantidad,
                 i.get_unidad_display(),
+                "Activo" if i.activo else "Inactivo",
                 "Sin stock" if i.cantidad == 0 else "Disponible",
             ]
             for i in insumos
         ],
-        resaltar_si=lambda fila: fila[2] == 0,
+        resaltar_si=lambda fila: fila[2] == 0 or fila[4] == "Inactivo",
     )
 
     buffer = BytesIO()
@@ -257,7 +260,7 @@ def obtener_movimientos_alimentos(desde, hasta, alimento_id="", tipo="", motivo=
     return qs.order_by("-fecha_movimiento", "-id"), list(resumen)
 
 
-@rol_requerido("adm")
+@inventario_requerido("reportes")
 def movimientos_alimentos(request):
     desde, hasta = _rango_fechas(request)
     alimento_id = request.GET.get("alimento", "").strip()
@@ -363,7 +366,7 @@ def obtener_movimientos_insumos(desde, hasta, insumo_id="", tipo="", motivo=""):
     return qs.order_by("-fecha", "-id"), resumen
  
  
-@rol_requerido("adm")
+@inventario_requerido("reportes")
 def movimientos_insumos(request):
     desde, hasta = _rango_fechas(request)
     insumo_id = request.GET.get("insumo", "").strip()
@@ -414,7 +417,7 @@ def exportar_movimientos_insumos(qs, resumen, desde, hasta):
                 timezone.localtime(m.fecha).replace(tzinfo=None),
                 m.insumo_nombre,
                 m.get_tipo_display(),
-                m.cantidad if m.tipo == MovimientoInsumo.Tipo.INGRESO else -m.cantidad,
+                m.cantidad,
                 m.unidad,
                 m.stock_resultante,
                 m.motivo or "",

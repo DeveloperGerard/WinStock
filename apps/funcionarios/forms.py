@@ -3,7 +3,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from .models import Funcionario
 from core.validators import normalizar_rut
-from apps.inventarios.models import Inventario
+from apps.inventarios.models import Inventario, PermisoInventario
 
 
 class LoginForm(AuthenticationForm):
@@ -61,20 +61,63 @@ class RegistroForm(UserCreationForm):
         return normalizar_rut(self.cleaned_data["rut"])
 
 class InventariosMixin:
-    """Campo 'inventarios' para formularios que usa el administrador."""
+    """Permisos de lectura y escritura para cada inventario."""
 
     def _agregar_campo_inventarios(self):
-        self.fields["inventarios"] = forms.ModelMultipleChoiceField(
-            queryset=Inventario.objects.all(),
-            required=False,
-            widget=forms.CheckboxSelectMultiple,
-            label="Inventarios con acceso",
+        self.configuracion_inventarios = []
+        acciones = (
+            ("leer", "Lectura"),
+            ("agregar", "Agregar"),
+            ("modificar", "Modificar"),
+            ("eliminar", "Eliminar/deshabilitar"),
         )
-        if self.instance.pk:
-            self.fields["inventarios"].initial = self.instance.inventarios.all()
+        for inventario in Inventario.objects.all():
+            nombre_campo = f"permisos_{inventario.pk}"
+            campo = forms.MultipleChoiceField(
+                choices=acciones,
+                required=False,
+                widget=forms.CheckboxSelectMultiple,
+                label=inventario.nombre,
+            )
+            permiso = None
+            if self.instance.pk:
+                permiso = PermisoInventario.objects.filter(
+                    usuario=self.instance, inventario=inventario
+                ).first()
+            if permiso:
+                campo.initial = [
+                    clave
+                    for clave, atributo in (
+                        ("leer", "puede_leer"),
+                        ("agregar", "puede_agregar"),
+                        ("modificar", "puede_modificar"),
+                        ("eliminar", "puede_eliminar"),
+                    )
+                    if getattr(permiso, atributo)
+                ]
+            self.fields[nombre_campo] = campo
+            self.configuracion_inventarios.append(
+                {"inventario": inventario, "campo": self[nombre_campo]}
+            )
 
     def guardar_inventarios(self, funcionario):
-        funcionario.inventarios.set(self.cleaned_data.get("inventarios", []))
+        inventarios_asignados = []
+        for configuracion in self.configuracion_inventarios:
+            inventario = configuracion["inventario"]
+            seleccionados = self.cleaned_data.get(f"permisos_{inventario.pk}", [])
+            permiso, _ = PermisoInventario.objects.get_or_create(
+                usuario=funcionario, inventario=inventario
+            )
+            permiso.puede_leer = bool(seleccionados)
+            permiso.puede_agregar = "agregar" in seleccionados
+            permiso.puede_modificar = "modificar" in seleccionados
+            permiso.puede_eliminar = "eliminar" in seleccionados
+            if seleccionados:
+                permiso.save()
+                inventarios_asignados.append(inventario)
+            else:
+                permiso.delete()
+        funcionario.inventarios.set(inventarios_asignados)
 
 class CrearFuncionarioForm(InventariosMixin, RegistroForm):
     """Alta de funcionarios hecha por un administrador: permite elegir el rol."""
@@ -105,4 +148,5 @@ class EditarFuncionarioForm(InventariosMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["rut"].disabled = True
         self._agregar_campo_inventarios()

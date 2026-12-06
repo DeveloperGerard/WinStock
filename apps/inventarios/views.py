@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import PushSubscription
+from .models import Notificacion, PushSubscription
 from .stock_alerts import enviar_resumen_inicial, push_configurado
 
 
@@ -123,3 +123,43 @@ def desuscribir(request):
 
     PushSubscription.objects.filter(usuario=request.user, endpoint=endpoint).delete()
     return JsonResponse({"ok": True})
+
+
+@login_required
+@require_POST
+def marcar_leidas(request):
+    """Marca como leídas una notificación específica o todas las del usuario."""
+    try:
+        data = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        data = {}
+
+    qs = Notificacion.objects.filter(usuario=request.user, leida=False)
+    notif_id = data.get("id") if isinstance(data, dict) else None
+    if isinstance(notif_id, int):
+        qs = qs.filter(pk=notif_id)
+
+    actualizadas = qs.update(leida=True)
+    restantes = Notificacion.objects.filter(usuario=request.user, leida=False).count()
+    return JsonResponse({"ok": True, "actualizadas": actualizadas, "restantes": restantes})
+
+
+@login_required
+@require_POST
+def eliminar_notificacion(request):
+    """Elimina una notificación del banco propio del usuario autenticado."""
+    try:
+        data = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"ok": False, "error": "Datos inválidos."}, status=400)
+
+    notif_id = data.get("id") if isinstance(data, dict) else None
+    if not isinstance(notif_id, int) or isinstance(notif_id, bool):
+        return JsonResponse({"ok": False, "error": "Notificación inválida."}, status=400)
+
+    eliminadas, _ = Notificacion.objects.filter(
+        pk=notif_id,
+        usuario=request.user,
+    ).delete()
+    restantes = Notificacion.objects.filter(usuario=request.user, leida=False).count()
+    return JsonResponse({"ok": True, "eliminada": bool(eliminadas), "restantes": restantes})

@@ -1,14 +1,15 @@
-from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 
+from apps.inventarios.acceso import inventario_permiso, inventario_requerido
+from apps.inventarios.stock_alerts import notificar_deshabilitacion
 from .forms import AlimentoForm, SumarStockForm
 from .models import Alimento, Movimientos_alimentos
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_permiso("alimentos", "agregar")
 def crearalimentos(request):
     offline_snapshot = request.GET.get("offline_snapshot") == "1"
     if request.method == "POST":
@@ -32,23 +33,42 @@ def crearalimentos(request):
     )
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_requerido("alimentos")
 def Editaralimentos(request):
     alimentos = Alimento.objects.order_by("nombre")
     return render(request, "alimentos/editar_alimentos.html", {"alimentos": alimentos})
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_permiso("alimentos", "eliminar")
 @require_POST
 def desabilitar_alimentos(request, alimento_id):
     alimento = get_object_or_404(Alimento, pk=alimento_id)
     if alimento.estado:
         alimento.estado = False
         alimento.save(update_fields=["estado"])
+        notificar_deshabilitacion(
+            clave_inventario="alimentos",
+            tipo="Alimento",
+            nombre=alimento.nombre,
+            objeto_id=alimento.pk,
+            url="/alimentos/editar/",
+        )
+        messages.success(request, f'Alimento "{alimento.nombre}" deshabilitado.')
     return redirect("alimentos:editar_alimentos")
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_permiso("alimentos", "eliminar")
+@require_POST
+def habilitar_alimentos(request, alimento_id):
+    alimento = get_object_or_404(Alimento, pk=alimento_id)
+    if not alimento.estado:
+        alimento.estado = True
+        alimento.save(update_fields=["estado"])
+        messages.success(request, f'Alimento "{alimento.nombre}" habilitado.')
+    return redirect("alimentos:editar_alimentos")
+
+
+@inventario_permiso("alimentos", "modificar")
 def modificar_alimentos(request, alimento_id):
     alimento = get_object_or_404(Alimento, pk=alimento_id)
     form = AlimentoForm(
@@ -66,7 +86,7 @@ def modificar_alimentos(request, alimento_id):
     )
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_requerido("alimentos")
 def quedastock(request):
     alimentos = Alimento.objects.filter(estado=True).order_by("nombre")
     return render(request, "alimentos/lista_alimentos.html", {
@@ -75,7 +95,7 @@ def quedastock(request):
     })
 
 
-@login_required(login_url="funcionarios:iniciarSesion")
+@inventario_permiso("alimentos", "modificar")
 def sumar_stock(request, alimento_id):
     alimento = get_object_or_404(Alimento, pk=alimento_id)
     form = SumarStockForm(request.POST or None)

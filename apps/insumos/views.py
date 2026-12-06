@@ -1,8 +1,7 @@
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse_lazy
-from django.views.generic import DeleteView, UpdateView
+from django.utils.decorators import method_decorator
+from django.views.generic import UpdateView
 from django.views.decorators.http import require_POST
 from django.db import transaction
 from django.db.models import F
@@ -13,12 +12,13 @@ from urllib.parse import urlencode
 
 from .models import Insumo, MovimientoInsumo
 from .forms import FiltroCategoriaForm, InsumoForm, UsoInsumoForm
-from apps.inventarios.acceso import inventario_requerido
+from apps.inventarios.acceso import InventarioRequeridoMixin, inventario_permiso, inventario_requerido
+from apps.inventarios.stock_alerts import notificar_deshabilitacion
 
 @inventario_requerido("insumos")
 def lista_insumos(request):
     if request.user.is_authenticated:
-        insumos = Insumo.objects.select_related("categoria").order_by("nombre")
+        insumos = Insumo.objects.select_related("categoria").order_by("-activo", "nombre")
         offline_snapshot = request.GET.get("offline_snapshot") == "1"
         categoria = None
         if offline_snapshot:
@@ -42,8 +42,7 @@ def lista_insumos(request):
         )
     return redirect("funcionarios:iniciarSesion")
 
-@login_required(login_url="funcionarios:iniciarSesion")
-@inventario_requerido("insumos")
+@inventario_permiso("insumos", "agregar")
 def crear_insumo(request):
     if request.method == "POST":
         form = InsumoForm(request.POST)
@@ -55,7 +54,9 @@ def crear_insumo(request):
 
     return render(request, "insumos/crear_insumo.html", {"form": form})
 
-class InsumoUpdateView(LoginRequiredMixin, UpdateView):
+@method_decorator(inventario_permiso("insumos", "modificar"), name="dispatch")
+class InsumoUpdateView(InventarioRequeridoMixin, UpdateView):
+    claves_requeridas = ("insumos",)
     model = Insumo
     form_class = InsumoForm
     template_name = "insumos/editar_insumo.html"
@@ -64,23 +65,37 @@ class InsumoUpdateView(LoginRequiredMixin, UpdateView):
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
 
-class InsumoDeleteView(LoginRequiredMixin, DeleteView):
-    model = Insumo
-    template_name = "insumos/insumo_confirm_delete.html"
-    success_url = reverse_lazy("insumos:lista")
-    login_url = "funcionarios:iniciarSesion"
-    
-    #Toma el valor de parametro  uuid
-    slug_field = "uuid"
-    #Y este busca el valor uuid dentro del modelo
-    slug_url_kwarg = "uuid"
 
-
-@login_required
 @require_POST
-@inventario_requerido("insumos")
+@inventario_permiso("insumos", "eliminar")
+def cambiar_estado_insumo(request, uuid):
+    """Habilita o deshabilita el insumo (borrado lógico)."""
+    insumo = get_object_or_404(Insumo, uuid=uuid)
+    se_deshabilita = insumo.activo
+    insumo.activo = not insumo.activo
+    insumo.save(update_fields=["activo"])
+
+    if se_deshabilita:
+        notificar_deshabilitacion(
+            clave_inventario="insumos",
+            tipo="Insumo",
+            nombre=insumo.nombre,
+            objeto_id=insumo.pk,
+            url="/insumos/",
+        )
+
+    estado = "habilitado" if insumo.activo else "deshabilitado"
+    messages.success(request, f'Insumo "{insumo.nombre}" {estado}.')
+    return redirect("insumos:lista")
+
+
+@require_POST
+@inventario_permiso("insumos", "modificar")
 def usar_insumo(request, uuid):
     insumo = get_object_or_404(Insumo, uuid=uuid)
+    if not insumo.activo:
+        messages.error(request, f'El insumo "{insumo.nombre}" está deshabilitado.')
+        return redirect("insumos:lista")
     form = UsoInsumoForm(request.POST)
  
     if not form.is_valid():
@@ -146,7 +161,6 @@ def registrar_movimiento(*, insumo_pk, tipo, cantidad, responsable, motivo=""):
     )
 
 
-@login_required
 @inventario_requerido("insumos")
 def movimientos_insumo(request):
     q = request.GET.get("q", "").strip()

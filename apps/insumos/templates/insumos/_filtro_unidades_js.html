@@ -1,0 +1,33 @@
+{{ form.unidades_por_categoria|json_script:"unidades-por-categoria" }}
+<script>
+(function () {
+  const mapaEl = document.getElementById('unidades-por-categoria');
+  const catSelect = document.getElementById('id_categoria');
+  const unitSelect = document.getElementById('id_unidad');
+  if (!mapaEl || !catSelect || !unitSelect) return;
+
+  const mapa = JSON.parse(mapaEl.textContent || '{}');
+
+  function actualizarUnidades() {
+    const permitidas = mapa[catSelect.value] || mapa[''] || [];
+    const actual = unitSelect.value;
+
+    unitSelect.innerHTML = '';
+    for (const unidad of permitidas) {
+      const option = document.createElement('option');
+      option.value = unidad;
+      option.textContent = unidad;
+      unitSelect.appendChild(option);
+    }
+
+    if (permitidas.includes(actual)) {
+      unitSelect.value = actual;
+    } else if (unitSelect.options.length > 0) {
+      unitSelect.selectedIndex = 0;
+    }
+  }
+
+  catSelect.addEventListener('change', actualizarUnidades);
+  actualizarUnidades();
+})();
+</script>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Lotes{% endblock %}
 {% block page_title %}Lotes{% endblock %}
@@ -17,12 +18,10 @@
         {% if offline_snapshot %}Consulta los lotes guardados antes de quedar sin conexión.{% else %}{% if offline_snapshot %}Consulta los lotes guardados antes de quedar sin conexión.{% else %}Consulta y administra los lotes de ganado.{% endif %}
       {% endif %}</p>
     </div>
-		{% if not offline_snapshot %}
-	    {% if not offline_snapshot %}
+		{% if not offline_snapshot and permisos_inventario.lotes.agregar %}
       <a class="btn btn-ws" href="{% url 'ganado:crear_lote' %}" data-solo-online data-solo-online>
         <i class="bi bi-plus-lg me-1"></i>Nuevo lote
       </a>
-    {% endif %}
 		{% endif %}
   </div>
 
@@ -68,7 +67,7 @@
   <!-- Listado -->
   <div class="card">
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-hover align-middle mb-0"{% if not offline_snapshot %} data-live-refresh="lotes"{% endif %}>
         <thead class="table-light">
           <tr>
             <th scope="col" class="ps-3">Nombre</th>
@@ -79,7 +78,7 @@
         </thead>
         <tbody>
           {% for lote in lotes %}
-            <tr{% if not lote.activo %} class="text-secondary"{% endif %}>
+            <tr data-live-row{% if not lote.activo %} class="text-secondary"{% endif %}>
               <td class="ps-3 fw-medium">
                 {% if lote.nombre %}
                   {{ lote.nombre }}
@@ -98,9 +97,10 @@
               {% if not offline_snapshot %}
                 <td class="pe-3">
                   <div class="d-flex justify-content-end gap-2 text-nowrap">
-                    <a class="btn btn-outline-ws btn-sm" href="{% url 'ganado:editar_lote' lote.uuid %}" data-solo-online>
+                    {% if permisos_inventario.lotes.modificar %}<a class="btn btn-outline-ws btn-sm" href="{% url 'ganado:editar_lote' lote.uuid %}" data-solo-online>
                       <i class="bi bi-pencil me-1"></i>Editar
-                    </a>
+                    </a>{% endif %}
+                    {% if permisos_inventario.lotes.eliminar %}
                     <form method="post" action="{% url 'ganado:cambiar_estado_lote' lote.uuid %}" data-solo-online>
                       {% csrf_token %}
                       {% if lote.activo %}
@@ -113,9 +113,12 @@
                         </button>
                       {% endif %}
                     </form>
+                    {% endif %}
+                    {% if permisos_inventario.lotes.eliminar and not lote.tiene_raciones %}
                     <a class="btn btn-outline-danger btn-sm" href="{% url 'ganado:eliminar_lote' lote.uuid %}" data-solo-online>
                       <i class="bi bi-trash me-1"></i>Eliminar
                     </a>
+                    {% endif %}
                   </div>
                 </td>
               {% endif %}
@@ -131,4 +134,5 @@
   </div>
 
 </div>
+{% if not offline_snapshot %}<script src="{% static 'js/live-list-refresh.js' %}" defer></script>{% endif %}
 {% endblock %}

@@ -17,6 +17,9 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path,include
 from . import pwa_views
+
+handler403 = "winstock_project.views.permission_denied"
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('service-worker.js', pwa_views.service_worker, name='service_worker'),
