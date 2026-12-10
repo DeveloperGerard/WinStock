@@ -8,8 +8,8 @@ class LoteForm(forms.ModelForm):
         fields = ['nombre', 'cantidad', 'activo']
         widget = {
             'cantidad': forms.NumberInput(attrs={
-                'placeholder': 3,
-            }))
+                'placeholder': 3
+            })
         }
 
     def clean_cantidad(self):
