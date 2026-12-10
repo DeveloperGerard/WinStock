@@ -1,14 +1,7 @@
-<ul class="nav nav-tabs mb-4">
-    <li class="nav-item">
-        <a class="nav-link {% if tab == 'inventario' %}active{% endif %}" href="{% url 'reportes:index' %}">Inventario
-            actual</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link {% if tab == 'movimientos_alimentos' %}active{% endif %}" href="{% url 'reportes:movimientos_alimentos' %}"
-            data-solo-online>Movimientos alimentos</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link {% if tab == 'movimientos_insumos' %}active{% endif %}" href="{% url 'reportes:movimientos_insumos' %}"
-            data-solo-online>Movimientos insumos</a>
-    </li>
-</ul>
+<nav aria-label="Tipos de reporte">
+  <ul class="ws-pestanas">
+    <li><a href="{% url 'reportes:index' %}"{% if tab == 'inventario' %} aria-current="page"{% endif %}>Inventario actual</a></li>
+    <li><a href="{% url 'reportes:movimientos_alimentos' %}"{% if tab == 'movimientos_alimentos' %} aria-current="page"{% endif %} data-solo-online>Movimientos de alimentos</a></li>
+    <li><a href="{% url 'reportes:movimientos_insumos' %}"{% if tab == 'movimientos_insumos' %} aria-current="page"{% endif %} data-solo-online>Movimientos de insumos</a></li>
+  </ul>
+</nav>

@@ -1,0 +1,629 @@
+/*
+ * WinStock · estilo visual unificado
+ * ----------------------------------------------------------------------------
+ * Pensado para personal del fundo, incluidas personas mayores o con poca
+ * experiencia en tecnología: letra grande, botones amplios (48 px o más),
+ * pocos colores (verde de la aplicación, grises y rojo solo para alertas).
+ *
+ * Se carga en templates/base.html, después de Bootstrap y de base.css.
+ */
+
+:root {
+    --ws-texto: #1f2f28;
+    --ws-suave: #55635c;
+    --ws-borde: #dfe3dc;
+    --ws-borde-campo: #b9c2bb;
+    --ws-fondo-cabecera: #f7f8f5;
+    --ws-alerta: #b42318;
+    --ws-foco: rgba(23, 61, 48, .35);
+}
+
+/* ==========================================================================
+   1. Correcciones globales de Bootstrap
+   Bootstrap 5.3 usa --bs-body-bg (beige en base.css) como fondo de campos y
+   ventanas modales. Aquí se fuerzan a blanco con borde gris neutro.
+   ========================================================================== */
+
+.form-control,
+.form-select {
+    background-color: #fff;
+    border-color: var(--ws-borde-campo);
+    color: var(--ws-texto);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: #fff;
+    border-color: var(--ws-green);
+    box-shadow: 0 0 0 .25rem rgba(23, 61, 48, .2);
+}
+
+.input-group-text {
+    background-color: #f1f3ef;
+    border-color: var(--ws-borde-campo);
+    color: var(--ws-suave);
+}
+
+.form-check-input {
+    background-color: #fff;
+    border-color: #8d978f;
+}
+
+.form-check-input:checked {
+    background-color: var(--ws-green);
+    border-color: var(--ws-green);
+}
+
+.form-check-input:focus {
+    border-color: var(--ws-green);
+    box-shadow: 0 0 0 .25rem rgba(23, 61, 48, .2);
+}
+
+.form-switch .form-check-input:focus:not(:checked) {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23173D30'/%3e%3c/svg%3e");
+}
+
+.modal-content {
+    --bs-modal-bg: #fff;
+    background-color: #fff;
+}
+
+/* Botones deshabilitados: el primario se ve atenuado y no como un botón gris sin estilo */
+.btn-ws {
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--ws-green);
+    --bs-btn-disabled-border-color: var(--ws-green);
+    --bs-btn-disabled-opacity: .45;
+}
+
+.btn-outline-ws {
+    --bs-btn-disabled-color: var(--ws-green);
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-border-color: var(--ws-green);
+    --bs-btn-disabled-opacity: .45;
+}
+
+/* Mensajes del sistema (django.contrib.messages): solo verde, gris o rojo */
+.alert-success,
+.alert-info {
+    --bs-alert-color: var(--ws-texto);
+    --bs-alert-bg: #fff;
+    --bs-alert-border-color: var(--ws-borde);
+    border-left: 4px solid var(--ws-green);
+}
+
+.alert-warning {
+    --bs-alert-color: var(--ws-texto);
+    --bs-alert-bg: #eef0ec;
+    --bs-alert-border-color: var(--ws-borde);
+    border-left: 4px solid #6b766f;
+}
+
+.alert-danger {
+    --bs-alert-color: var(--ws-alerta);
+    --bs-alert-bg: #fff;
+    --bs-alert-border-color: var(--ws-borde);
+    border-left: 4px solid var(--ws-alerta);
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   2. Página
+   ========================================================================== */
+
+.ws-pagina {
+    max-width: 1400px;
+    margin: 0;
+    font-size: 1.0625rem;
+    color: var(--ws-texto);
+}
+
+/* Páginas de formulario: ancho cómodo de lectura, alineadas a la izquierda */
+.ws-pagina--angosta { max-width: 820px; }
+
+.ws-encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.ws-encabezado__acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.ws-titulo {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 4px;
+}
+
+.ws-subtitulo { color: var(--ws-suave); margin: 0 0 16px; }
+.ws-encabezado .ws-subtitulo { margin-bottom: 0; }
+
+.ws-seccion {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 8px 0 14px;
+}
+
+.ws-seccion__pie { color: var(--ws-suave); font-weight: 400; font-size: 1rem; }
+
+.ws-bloque { margin-bottom: 28px; }
+
+.ws-bloque__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-bottom: 12px;
+}
+.ws-bloque__cabecera .ws-seccion { margin: 0; }
+.ws-bloque__cabecera p { margin: 4px 0 0; color: var(--ws-suave); }
+
+.ws-ayuda {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border-left: 4px solid var(--ws-green);
+    background: #fff;
+    border-radius: 4px;
+}
+
+.ws-aviso {
+    padding: 12px 16px;
+    border: 1px solid var(--ws-borde);
+    background: #fff;
+    border-radius: 6px;
+}
+
+.ws-aviso--alerta {
+    border-left: 4px solid var(--ws-alerta);
+    color: var(--ws-alerta);
+    font-weight: 600;
+}
+
+.ws-volver {
+    display: inline-block;
+    margin-bottom: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--ws-green);
+}
+
+.ws-pagina .btn-link,
+.ws-modal .btn-link { color: var(--ws-green); }
+
+/* ==========================================================================
+   3. Botones: altura mínima de 48 px para dedos y vista cansada
+   ========================================================================== */
+
+.ws-btn {
+    min-height: 48px;
+    padding: 10px 18px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+/* Acción destructiva definitiva (por ejemplo, eliminar un lote) */
+.ws-btn--peligro {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--ws-alerta);
+    --bs-btn-border-color: var(--ws-alerta);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #912018;
+    --bs-btn-hover-border-color: #912018;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #912018;
+    --bs-btn-active-border-color: #912018;
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--ws-alerta);
+    --bs-btn-disabled-border-color: var(--ws-alerta);
+}
+
+/* ==========================================================================
+   4. Campos de formulario
+   ========================================================================== */
+
+.ws-campo { display: grid; align-content: start; gap: 6px; margin-bottom: 18px; min-width: 0; }
+.ws-campo > label,
+.ws-campo > .ws-campo__etiqueta { font-weight: 600; }
+.ws-opcional { font-weight: 400; color: var(--ws-suave); }
+
+/* :where() mantiene la especificidad baja para no pisar .input-group ni .is-invalid */
+.ws-campo :where(input:not([type="hidden"], [type="checkbox"], [type="radio"]), select, textarea),
+.ws-pagina :where(.form-control, .form-select) {
+    width: 100%;
+    min-height: 50px;
+    padding: 10px 12px;
+    font-size: 1.0625rem;
+    border: 1px solid var(--ws-borde-campo);
+    border-radius: 6px;
+    background-color: #fff;
+    color: inherit;
+}
+
+.ws-campo :where(.form-select, select) { padding-right: 2.5rem; }
+.ws-campo :where(select:not(.form-select)) { appearance: auto; padding-right: 12px; }
+
+.ws-campo :where(input, select, textarea):focus {
+    outline: 3px solid var(--ws-foco);
+    border-color: var(--ws-green);
+}
+
+.ws-campo .input-group > :where(input, select) {
+    flex: 1 1 auto;
+    width: 1%;
+    min-width: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+.ws-campo .input-group-text { font-size: 1.0625rem; min-width: 52px; justify-content: center; }
+
+.ws-campo :where(input, select, textarea):disabled {
+    background-color: #eef0ec;
+    color: var(--ws-suave);
+    cursor: not-allowed;
+}
+
+.ws-campo__ayuda { color: var(--ws-suave); font-size: .95rem; line-height: 1.45; }
+.ws-campo__ayuda ul { margin: 4px 0 0; padding-left: 1.1rem; }
+.ws-campo__error { color: var(--ws-alerta); font-size: .95rem; font-weight: 600; }
+.ws-campo__error ul { margin: 0; padding: 0; list-style: none; }
+.ws-campo--error :where(input, select, textarea) { border-color: var(--ws-alerta); }
+
+/* Casillas y selectores tipo interruptor más grandes */
+.ws-pagina .form-check { min-height: 32px; display: flex; align-items: center; gap: 10px; padding-left: 0; }
+.ws-pagina .form-check .form-check-input { width: 1.5em; height: 1.5em; margin: 0; float: none; flex-shrink: 0; }
+.ws-pagina .form-switch .form-check-input { width: 2.75em; }
+.ws-pagina .form-check-label { font-weight: 500; }
+
+.ws-fila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.ws-fila--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Grupo de casillas (permisos por inventario) */
+.ws-grupo {
+    border: 1px solid var(--ws-borde);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 0;
+    height: 100%;
+}
+.ws-grupo legend { float: none; width: auto; font-size: 1.0625rem; font-weight: 700; padding: 0 4px; margin: 0; }
+.ws-grupo .form-check { margin-top: 8px; }
+
+/* ==========================================================================
+   5. Búsqueda y filtros
+   ========================================================================== */
+
+.ws-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+    margin-bottom: 16px;
+}
+.ws-filtros .ws-campo { margin-bottom: 0; flex: 1 1 200px; }
+.ws-filtros .ws-campo--ancho { flex: 2 1 280px; }
+.ws-filtros__botones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ws-tarjeta .ws-filtros,
+.ws-filtros.ws-tarjeta { padding: 16px; }
+
+/* ==========================================================================
+   6. Tarjetas y pie de formulario
+   ========================================================================== */
+
+.ws-tarjeta {
+    background: #fff;
+    border: 1px solid var(--ws-borde);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.ws-tarjeta--form { padding: 24px; margin-bottom: 20px; overflow: visible; }
+
+.ws-tarjeta--form > .ws-seccion:not(:first-of-type),
+.ws-seccion-separada {
+    border-top: 1px solid var(--ws-borde);
+    padding-top: 20px;
+    margin-top: 12px;
+}
+
+.ws-form-pie {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+    padding-top: 18px;
+    border-top: 1px solid var(--ws-borde);
+}
+
+/* Zona para acciones secundarias (deshabilitar, eliminar) en la página de edición */
+.ws-zona-baja .ws-seccion { border-top: 0 !important; padding-top: 0 !important; margin-top: 0 !important; }
+.ws-zona-baja form + form,
+.ws-zona-baja form + p,
+.ws-zona-baja p + form { margin-top: 12px; }
+
+/* Bloque de confirmación (por ejemplo, "Eliminar lote") */
+.ws-confirmar__pregunta { font-size: 1.15rem; margin-bottom: 12px; }
+
+/* ==========================================================================
+   7. Tablas (en celular se convierten en tarjetas apiladas)
+   ========================================================================== */
+
+.ws-tabla { width: 100%; border-collapse: collapse; }
+
+.ws-tabla th {
+    padding: 12px 16px;
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--ws-suave);
+    background: var(--ws-fondo-cabecera);
+    border-bottom: 1px solid var(--ws-borde);
+    text-align: left;
+}
+
+.ws-tabla td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--ws-borde);
+    vertical-align: middle;
+}
+
+.ws-tabla tbody tr:last-child td { border-bottom: 0; }
+.ws-tabla .ws-num { text-align: right; white-space: nowrap; }
+.ws-tabla .ws-nowrap { white-space: nowrap; }
+
+/* Fila de un elemento deshabilitado */
+.ws-tabla tr.ws-inactivo td { color: var(--ws-suave); }
+
+.ws-principal { display: block; font-size: 1.125rem; font-weight: 700; }
+.ws-secundario { display: block; color: var(--ws-suave); font-size: .95rem; }
+.ws-editar {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--ws-green);
+    text-underline-offset: 3px;
+}
+
+.ws-cantidad { white-space: nowrap; }
+.ws-cantidad__numero { font-size: 1.5rem; font-weight: 700; }
+.ws-cantidad__unidad { color: var(--ws-suave); margin-left: 4px; }
+
+/* Estados escritos en texto, sin etiquetas de colores */
+.ws-alerta { display: block; color: var(--ws-alerta); font-weight: 700; font-size: .95rem; }
+.ws-alerta--en-linea { display: inline; }
+.ws-estado { font-weight: 600; }
+.ws-estado--inactivo { color: var(--ws-suave); }
+.ws-suave { color: var(--ws-suave); }
+
+.ws-acciones { text-align: right; white-space: nowrap; }
+.ws-acciones .ws-btn { min-width: 112px; }
+.ws-acciones > * + * { margin-left: 8px; }
+.ws-acciones form { display: inline-block; }
+
+.ws-vacio td { text-align: center; color: var(--ws-suave); padding: 32px 16px; }
+
+.ws-detalle-largo { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Desplazamiento horizontal en tablet cuando la tabla es ancha */
+.ws-tabla-contenedor { overflow-x: auto; }
+
+/* ==========================================================================
+   8. Elementos deshabilitados (lista plegable)
+   ========================================================================== */
+
+.ws-inactivos {
+    margin-top: 20px;
+    background: #fff;
+    border: 1px solid var(--ws-borde);
+    border-radius: 8px;
+    padding: 4px 16px;
+}
+.ws-inactivos summary { padding: 12px 0; font-weight: 600; cursor: pointer; min-height: 48px; }
+.ws-inactivos__ayuda { color: var(--ws-suave); margin-bottom: 8px; }
+.ws-inactivos__lista { list-style: none; margin: 0 0 12px; padding: 0; }
+.ws-inactivos__lista li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--ws-borde);
+}
+.ws-inactivos__lista .ws-secundario { display: inline; }
+
+/* ==========================================================================
+   9. Ventana modal
+   ========================================================================== */
+
+.ws-modal { font-size: 1.0625rem; color: var(--ws-texto); }
+.ws-modal__titulo { font-size: 1.35rem; font-weight: 700; margin: 0; }
+.ws-modal__nombre { font-size: 1.25rem; font-weight: 700; margin-bottom: 2px; }
+.ws-modal__dato { color: var(--ws-suave); margin-bottom: 16px; }
+.ws-modal__resultado { min-height: 1.5em; margin: 4px 0 0; font-weight: 600; }
+.ws-modal__resultado--error { color: var(--ws-alerta); }
+.ws-modal__pie .ws-btn { min-width: 130px; }
+
+/* ==========================================================================
+   10. Paginación y pestañas
+   ========================================================================== */
+
+.ws-paginacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-top: 16px;
+}
+.ws-paginacion__texto { color: var(--ws-suave); }
+.ws-paginacion__botones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ws-pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 20px;
+    padding: 0 0 12px;
+    list-style: none;
+    border-bottom: 1px solid var(--ws-borde);
+}
+.ws-pestanas a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 10px 18px;
+    border: 1px solid var(--ws-borde-campo);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ws-texto);
+    font-weight: 600;
+    text-decoration: none;
+}
+.ws-pestanas a:hover { border-color: var(--ws-green); color: var(--ws-green); }
+.ws-pestanas a[aria-current="page"] {
+    background: var(--ws-green);
+    border-color: var(--ws-green);
+    color: #fff;
+}
+
+/* ==========================================================================
+   11. Cifras de resumen (reportes) y accesos a módulos (inicio)
+   ========================================================================== */
+
+.ws-cifras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.ws-cifra {
+    background: #fff;
+    border: 1px solid var(--ws-borde);
+    border-top: 3px solid var(--ws-green);
+    border-radius: 8px;
+    padding: 18px 20px;
+}
+.ws-cifra__titulo { color: var(--ws-suave); margin: 0; }
+.ws-cifra__valor { display: block; font-size: 2.25rem; font-weight: 700; line-height: 1.1; margin: 6px 0; }
+.ws-cifra__detalle { color: var(--ws-suave); font-size: .95rem; }
+.ws-cifra__detalle .ws-alerta { display: inline; }
+
+.ws-modulos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.ws-modulo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 104px;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid var(--ws-borde);
+    border-radius: 8px;
+    color: var(--ws-texto);
+    text-decoration: none;
+}
+.ws-modulo:hover,
+.ws-modulo:focus-visible { border-color: var(--ws-green); color: var(--ws-texto); box-shadow: 0 0 0 1px var(--ws-green); }
+.ws-modulo__icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    background: #eef2ee;
+    color: var(--ws-green);
+    font-size: 1.6rem;
+}
+.ws-modulo__texto { flex: 1 1 auto; min-width: 0; }
+.ws-modulo__nombre { font-size: 1.3rem; font-weight: 700; margin: 0 0 2px; }
+.ws-modulo__descripcion { color: var(--ws-suave); margin: 0; }
+.ws-modulo__flecha { font-size: 1.5rem; color: var(--ws-green); }
+
+/* Fila de alimentos dentro del formulario de raciones */
+.ws-detalle {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+    align-items: start;
+    gap: 0 16px;
+    padding: 16px 16px 0;
+    margin-bottom: 12px;
+    border: 1px solid var(--ws-borde);
+    border-radius: 8px;
+    background: var(--ws-fondo-cabecera);
+}
+.ws-detalle__quitar { padding-top: 32px; padding-bottom: 18px; }
+
+/* ==========================================================================
+   12. Celular
+   ========================================================================== */
+
+@media (max-width: 767.98px) {
+    .ws-titulo { font-size: 1.5rem; }
+    .ws-encabezado__acciones { width: 100%; }
+    .ws-encabezado__acciones .ws-btn { flex: 1 1 0; padding: 10px 8px; }
+    .ws-encabezado > .ws-btn { width: 100%; }
+
+    .ws-filtros { flex-direction: column; align-items: stretch; }
+    .ws-filtros .ws-campo { flex: 1 1 auto; }
+    .ws-filtros__botones .ws-btn { flex: 1 1 auto; }
+
+    .ws-fila,
+    .ws-fila--3 { grid-template-columns: 1fr; }
+    .ws-tarjeta--form { padding: 18px; }
+    .ws-form-pie { flex-direction: column-reverse; }
+    .ws-form-pie .ws-btn,
+    .ws-zona-baja .ws-btn,
+    .ws-pagina form > .ws-btn { width: 100%; }
+
+    .ws-bloque__cabecera .ws-btn { width: 100%; }
+    .ws-paginacion__botones { width: 100%; }
+    .ws-paginacion__botones .ws-btn { flex: 1 1 0; }
+    .ws-pestanas a { flex: 1 1 auto; justify-content: center; }
+
+    /* La tabla se transforma en tarjetas apiladas */
+    .ws-tabla thead { display: none; }
+    .ws-tabla, .ws-tabla tbody, .ws-tabla tr, .ws-tabla td { display: block; width: 100%; }
+    .ws-tabla tr { padding: 14px 16px; border-bottom: 1px solid var(--ws-borde); }
+    .ws-tabla tbody tr:last-child { border-bottom: 0; }
+    .ws-tabla td { padding: 3px 0; border: 0; text-align: left !important; white-space: normal; max-width: none; }
+    .ws-tabla td[data-label]::before {
+        content: attr(data-label) ": ";
+        color: var(--ws-suave);
+        font-size: .95rem;
+    }
+    .ws-tabla .ws-cantidad { margin: 8px 0 12px; }
+    .ws-tabla tr[hidden] { display: none; }
+    .ws-tabla .ws-vacio td { text-align: center !important; padding: 16px 0; }
+    .ws-acciones { display: grid !important; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+    .ws-acciones .ws-btn { min-width: 0; width: 100%; }
+    .ws-acciones > * + * { margin-left: 0; }
+    .ws-acciones form { display: block; }
+    .ws-tabla-contenedor { overflow-x: visible; }
+
+    .ws-modal__pie { flex-direction: column-reverse; align-items: stretch; }
+    .ws-modal__pie .ws-btn { width: 100%; margin: 4px 0; }
+
+    .ws-modulos { grid-template-columns: 1fr; }
+
+    .ws-detalle { grid-template-columns: 1fr; }
+    .ws-detalle__quitar { padding-top: 0; }
+    .ws-detalle__quitar .ws-btn { width: 100%; }
+}

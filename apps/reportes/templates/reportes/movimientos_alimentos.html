@@ -4,128 +4,127 @@
 {% block page_title %}Reportes{% endblock %}
 
 {% block content %}
-<div class="container-xl px-0">
+<div class="ws-pagina">
 
-  <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-2 mb-3">
+  <!-- Encabezado -->
+  <div class="ws-encabezado">
     <div>
-      <h1 class="h3 fw-bold mb-1">Movimientos de alimentos</h1>
-      <p class="text-secondary mb-0">
-        Del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }} · generado el {{ fecha_generacion|date:"d/m/Y H:i" }}
+      <h1 class="ws-titulo">Movimientos de alimentos</h1>
+      <p class="ws-subtitulo">
+        Período del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}. Información generada el {{ fecha_generacion|date:"d/m/Y" }} a las {{ fecha_generacion|date:"H:i" }}.
       </p>
     </div>
-    <a class="btn btn-ws align-self-start" data-solo-online
-       href="?{% if querystring %}{{ querystring }}&{% endif %}export=xlsx">
-      <i class="bi bi-file-earmark-excel me-1"></i>Exportar Excel
-    </a>
-  </div>
-
-  {% include "reportes/_tabs.html" with tab="movimientos" %}
-
-  <!-- Filtros -->
-  <div class="card mb-4">
-    <div class="card-body p-3 p-md-4">
-      <form method="get" class="row g-3 align-items-end">
-        <div class="col-6 col-lg-2">
-          <label for="desde" class="form-label fw-medium">Desde</label>
-          <input type="date" id="desde" name="desde" class="form-control" value="{{ desde|date:'Y-m-d' }}">
-        </div>
-        <div class="col-6 col-lg-2">
-          <label for="hasta" class="form-label fw-medium">Hasta</label>
-          <input type="date" id="hasta" name="hasta" class="form-control" value="{{ hasta|date:'Y-m-d' }}">
-        </div>
-        <div class="col-12 col-sm-6 col-lg-3">
-          <label for="alimento" class="form-label fw-medium">Alimento</label>
-          <select id="alimento" name="alimento" class="form-select">
-            <option value="">Todos</option>
-            {% for a in alimentos %}
-              <option value="{{ a.pk }}" {% if alimento_seleccionado == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.nombre }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-6 col-sm-3 col-lg-2">
-          <label for="tipo" class="form-label fw-medium">Tipo</label>
-          <select id="tipo" name="tipo" class="form-select">
-            <option value="">Todos</option>
-            <option value="entradas" {% if tipo == "entradas" %}selected{% endif %}>Entradas</option>
-            <option value="salidas" {% if tipo == "salidas" %}selected{% endif %}>Salidas</option>
-          </select>
-        </div>
-        <div class="col-6 col-sm-3 col-lg-3">
-          <label for="motivo" class="form-label fw-medium">Motivo</label>
-          <input type="text" id="motivo" name="motivo" class="form-control" value="{{ motivo }}" placeholder="Ej: reajuste">
-        </div>
-        <div class="col-12 d-flex gap-2">
-          <button class="btn btn-ws" type="submit"><i class="bi bi-funnel me-1"></i>Filtrar</button>
-          <a class="btn btn-outline-secondary" href="{% url 'reportes:movimientos_alimentos' %}">Limpiar</a>
-        </div>
-      </form>
+    <div class="ws-encabezado__acciones">
+      <a class="btn btn-outline-ws ws-btn" data-solo-online
+         href="?{% if querystring %}{{ querystring }}&amp;{% endif %}export=xlsx">
+        <i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>Exportar Excel
+      </a>
     </div>
   </div>
 
+  {% include "reportes/_tabs.html" with tab="movimientos_alimentos" %}
+
+  <!-- Filtros -->
+  <form method="get" class="ws-filtros ws-tarjeta" role="search" data-solo-online>
+    <div class="ws-campo">
+      <label for="desde">Desde</label>
+      <input type="date" id="desde" name="desde" class="form-control" value="{{ desde|date:'Y-m-d' }}">
+    </div>
+    <div class="ws-campo">
+      <label for="hasta">Hasta</label>
+      <input type="date" id="hasta" name="hasta" class="form-control" value="{{ hasta|date:'Y-m-d' }}">
+    </div>
+    <div class="ws-campo">
+      <label for="alimento">Alimento</label>
+      <select id="alimento" name="alimento" class="form-select">
+        <option value="">Todos</option>
+        {% for a in alimentos %}
+          <option value="{{ a.pk }}" {% if alimento_seleccionado == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ws-campo">
+      <label for="tipo">Tipo de movimiento</label>
+      <select id="tipo" name="tipo" class="form-select">
+        <option value="">Todos</option>
+        <option value="entradas" {% if tipo == "entradas" %}selected{% endif %}>Solo ingresos</option>
+        <option value="salidas" {% if tipo == "salidas" %}selected{% endif %}>Solo salidas</option>
+      </select>
+    </div>
+    <div class="ws-campo">
+      <label for="motivo">Motivo</label>
+      <input type="text" id="motivo" name="motivo" class="form-control" value="{{ motivo }}" placeholder="Ej.: Reajuste">
+    </div>
+    <div class="ws-filtros__botones">
+      <button class="btn btn-ws ws-btn" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>Buscar</button>
+      <a class="btn btn-link ws-btn" href="{% url 'reportes:movimientos_alimentos' %}">Limpiar búsqueda</a>
+    </div>
+  </form>
+
   <!-- Resumen por alimento -->
-  <h2 class="h5 fw-semibold mb-3">Resumen por alimento</h2>
-  <div class="card mb-4">
-    <div class="table-responsive">
-      <table class="table align-middle mb-0">
-        <thead class="table-light">
-          <tr><th class="ps-3">Alimento</th><th class="text-end">Entradas</th><th class="text-end">Salidas</th><th class="text-end pe-3">Saldo neto</th></tr>
+  <section class="ws-bloque" aria-labelledby="ma-resumen">
+    <h2 id="ma-resumen" class="ws-seccion">Resumen por alimento</h2>
+    <div class="ws-tarjeta">
+      <table class="ws-tabla">
+        <thead>
+          <tr><th scope="col">Alimento</th><th scope="col" class="ws-num">Ingresos</th><th scope="col" class="ws-num">Salidas</th><th scope="col" class="ws-num">Saldo neto</th></tr>
         </thead>
         <tbody>
           {% for r in resumen %}
             <tr>
-              <td class="ps-3">{{ r.alimento__nombre }}</td>
-              <td class="text-end text-success">+{{ r.entradas|floatformat:"-2" }} kg</td>
-              <td class="text-end text-danger">{{ r.salidas|floatformat:"-2" }} kg</td>
-              <td class="text-end pe-3 fw-semibold">{{ r.neto|floatformat:"-2" }} kg</td>
+              <td><span class="ws-principal">{{ r.alimento__nombre }}</span></td>
+              <td class="ws-num" data-label="Ingresos">+{{ r.entradas|floatformat:"-2" }} <span class="ws-suave">kg</span></td>
+              <td class="ws-num" data-label="Salidas">{{ r.salidas|floatformat:"-2" }} <span class="ws-suave">kg</span></td>
+              <td class="ws-num" data-label="Saldo neto"><strong>{{ r.neto|floatformat:"-2" }}</strong> <span class="ws-suave">kg</span></td>
             </tr>
           {% empty %}
-            <tr><td colspan="4" class="text-center text-secondary py-4">Sin movimientos en este período.</td></tr>
+            <tr class="ws-vacio"><td colspan="4">No hay movimientos en este período.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-  </div>
+  </section>
 
   <!-- Detalle -->
-  <h2 class="h5 fw-semibold mb-3">Detalle</h2>
-  <div class="card">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr><th class="ps-3">Fecha</th><th>Alimento</th><th class="text-end">Cantidad</th><th>Motivo</th><th class="pe-3">Usuario</th></tr>
+  <section class="ws-bloque" aria-labelledby="ma-detalle">
+    <h2 id="ma-detalle" class="ws-seccion">Detalle <span class="ws-seccion__pie">({{ page_obj.paginator.count }})</span></h2>
+    <div class="ws-tarjeta ws-tabla-contenedor">
+      <table class="ws-tabla">
+        <thead>
+          <tr><th scope="col">Fecha</th><th scope="col">Alimento</th><th scope="col" class="ws-num">Cantidad</th><th scope="col">Motivo</th><th scope="col">Usuario</th></tr>
         </thead>
         <tbody>
           {% for m in page_obj %}
             <tr>
-              <td class="ps-3 text-nowrap">{{ m.fecha_movimiento|date:"d/m/Y H:i" }}</td>
-              <td>{{ m.alimento.nombre }}</td>
-              <td class="text-end text-nowrap fw-semibold {% if m.cantidad > 0 %}text-success{% else %}text-danger{% endif %}">
-                {% if m.cantidad > 0 %}+{% endif %}{{ m.cantidad|floatformat:"-2" }} kg
+              <td class="ws-nowrap" data-label="Fecha">{{ m.fecha_movimiento|date:"d/m/Y H:i" }}</td>
+              <td data-label="Alimento"><strong>{{ m.alimento.nombre }}</strong></td>
+              <td class="ws-num" data-label="Cantidad">
+                <strong>{% if m.cantidad > 0 %}+{% endif %}{{ m.cantidad|floatformat:"-2" }}</strong> <span class="ws-suave">kg</span>
               </td>
-              <td>{{ m.motivo|default:"—" }}</td>
-              <td class="pe-3">{{ m.usuario.first_name }} {{ m.usuario.last_name }}</td>
+              <td data-label="Motivo">{{ m.motivo|default:"—" }}</td>
+              <td data-label="Usuario">{{ m.usuario.first_name }} {{ m.usuario.last_name }}</td>
             </tr>
           {% empty %}
-            <tr><td colspan="5" class="text-center text-secondary py-4">No hay movimientos que coincidan.</td></tr>
+            <tr class="ws-vacio"><td colspan="5">No hay movimientos para la búsqueda realizada.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
 
     {% if page_obj.paginator.num_pages > 1 %}
-      <div class="card-footer d-flex align-items-center justify-content-between">
-        <span class="text-secondary small">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} movimientos</span>
-        <div class="btn-group">
-          {% if page_obj.has_previous %}
-            <a class="btn btn-outline-secondary btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i> Anterior</a>
-          {% endif %}
-          {% if page_obj.has_next %}
-            <a class="btn btn-outline-secondary btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Siguiente <i class="bi bi-chevron-right"></i></a>
-          {% endif %}
-        </div>
+    <nav class="ws-paginacion" aria-label="Paginación">
+      <span class="ws-paginacion__texto">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} movimientos</span>
+      <div class="ws-paginacion__botones">
+        {% if page_obj.has_previous %}
+          <a class="btn btn-outline-ws ws-btn" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Página anterior</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a class="btn btn-outline-ws ws-btn" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Página siguiente<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></a>
+        {% endif %}
       </div>
+    </nav>
     {% endif %}
-  </div>
+  </section>
 
 </div>
 {% endblock %}

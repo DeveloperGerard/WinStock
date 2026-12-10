@@ -3,41 +3,57 @@
 
 {% block title %}Editar insumo · WinStock{% endblock %}
 {% block page_title %}Insumos{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'crear_insumo.css' %}">{% endblock %}
 
 {% block content %}
-{% if permisos_inventario.insumos.modificar %}
-<section class="registro-insumo">
-  <div class="registro-insumo__intro">
-    <div>
-      <h2>Editar insumo</h2>
-      <p>Actualiza los datos del insumo seleccionado.</p>
-    </div>
-    <a class="btn btn-outline-secondary" href="{% url 'insumos:lista' %}">Volver a insumos</a>
-  </div>
+<div class="ws-pagina ws-pagina--angosta">
+  <a class="ws-volver" href="{% url 'insumos:lista' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a insumos</a>
 
-  <form class="registro-insumo__form" method="post" data-solo-online>
+  {% if permisos_inventario.insumos.modificar %}
+  <h1 class="ws-titulo">Editar insumo: {{ object.nombre }}</h1>
+  <p class="ws-subtitulo">Modifique los datos necesarios y presione <strong>Guardar cambios</strong>.</p>
+
+  <form class="ws-tarjeta ws-tarjeta--form" method="post" data-solo-online>
     {% csrf_token %}
-    {{ form.non_field_errors }}
+    {% if form.non_field_errors %}<div class="ws-campo__error mb-3">{{ form.non_field_errors }}</div>{% endif %}
 
-    <div class="registro-insumo__fields">
-      {% for campo in form %}
-        <div class="registro-insumo__field{% if campo.errors %} registro-insumo__field--error{% endif %}">
-          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {{ campo }}
-          {% if campo.help_text %}<small class="text-secondary">{{ campo.help_text }}</small>{% endif %}
-          {% for error in campo.errors %}
-            <small class="registro-insumo__error">{{ error }}</small>
-          {% endfor %}
-        </div>
-      {% endfor %}
+    <h2 class="ws-seccion">Datos del insumo</h2>
+    {% include "ws/_campo.html" with campo=form.nombre %}
+    <div class="ws-fila">
+      {% include "ws/_campo.html" with campo=form.categoria %}
+      {% include "ws/_campo.html" with campo=form.unidad %}
+    </div>
+    {% include "ws/_campo.html" with campo=form.stock_minimo %}
+
+    <h2 class="ws-seccion">Corrección de stock</h2>
+    <p class="ws-campo__ayuda mb-3">
+      Stock registrado en el sistema: <strong>{{ object.cantidad }} {{ object.get_unidad_display }}</strong>.
+      Los consumos e ingresos diarios se registran desde la lista con <strong>Registrar uso</strong> y <strong>Registrar ingreso</strong>.
+    </p>
+    <div class="ws-fila">
+      {% include "ws/_campo.html" with campo=form.cantidad_real %}
+      {% include "ws/_campo.html" with campo=form.motivo_ajuste %}
     </div>
 
-    <div class="registro-insumo__actions">
-      <button class="registro-insumo__submit" type="submit" data-solo-online>Guardar cambios</button>
+    <div class="ws-form-pie">
+      <a class="btn btn-outline-secondary ws-btn" href="{% url 'insumos:lista' %}">Cancelar</a>
+      <button class="btn btn-ws ws-btn" type="submit" data-solo-online>Guardar cambios</button>
     </div>
   </form>
-</section>
-{% endif %}
+
+  {% if permisos_inventario.insumos.eliminar and object.activo %}
+  <div class="ws-tarjeta ws-tarjeta--form ws-zona-baja">
+    <h2 class="ws-seccion">Deshabilitar insumo</h2>
+    <p class="ws-campo__ayuda">El insumo dejará de aparecer en la lista principal. Su historial se conserva y puede habilitarse nuevamente en cualquier momento.</p>
+    <form method="post" action="{% url 'insumos:cambiar_estado' object.uuid %}" data-solo-online
+          onsubmit="return confirm('¿Confirma que desea deshabilitar este insumo?');">
+      {% csrf_token %}
+      <button class="btn btn-outline-secondary ws-btn" type="submit" data-solo-online>Deshabilitar insumo</button>
+    </form>
+  </div>
+  {% endif %}
+  {% else %}
+  <p class="ws-aviso">No tiene permiso para editar insumos. Solicítelo al administrador del sistema.</p>
+  {% endif %}
+</div>
 {% include "insumos/_filtro_unidades_js.html" %}
 {% endblock %}

@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.generic import UpdateView
 from django.views.decorators.http import require_POST
@@ -11,43 +11,64 @@ from django.core.paginator import Paginator
 from urllib.parse import urlencode
 
 from .models import Insumo, MovimientoInsumo
-from .forms import FiltroCategoriaForm, InsumoForm, UsoInsumoForm
+from .forms import FiltroCategoriaForm, InsumoEditarForm, InsumoForm, MovimientoInsumoForm
 from apps.inventarios.acceso import InventarioRequeridoMixin, inventario_permiso, inventario_requerido
 from apps.inventarios.stock_alerts import notificar_deshabilitacion
 
+FILTROS_LISTA = ("q", "categoria")
+
+
+def _url_lista(datos):
+    """Vuelve al listado conservando la búsqueda que tenía el usuario."""
+    filtros = {k: datos.get(k) for k in FILTROS_LISTA if datos.get(k)}
+    url = reverse("insumos:lista")
+    return f"{url}?{urlencode(filtros)}" if filtros else url
+
+
 @inventario_requerido("insumos")
 def lista_insumos(request):
-    if request.user.is_authenticated:
-        insumos = Insumo.objects.select_related("categoria").order_by("-activo", "nombre")
-        offline_snapshot = request.GET.get("offline_snapshot") == "1"
-        categoria = None
-        if offline_snapshot:
-            filtro_form = None
-        else:
-            filtro_form = FiltroCategoriaForm(request.GET)
-            if filtro_form.is_valid():
-                categoria = filtro_form.cleaned_data["categoria"]
-                if categoria:
-                    insumos = insumos.filter(categoria=categoria)
+    insumos = Insumo.objects.select_related("categoria").order_by("-activo", "nombre")
+    offline_snapshot = request.GET.get("offline_snapshot") == "1"
+    categoria = None
+    busqueda = ""
+    if offline_snapshot:
+        filtro_form = None
+    else:
+        filtro_form = FiltroCategoriaForm(request.GET)
+        if filtro_form.is_valid():
+            categoria = filtro_form.cleaned_data["categoria"]
+            busqueda = (filtro_form.cleaned_data.get("q") or "").strip()
+            if categoria:
+                insumos = insumos.filter(categoria=categoria)
+            if busqueda:
+                insumos = insumos.filter(nombre__icontains=busqueda)
 
-        return render(
-            request,
-            "insumos/lista_insumos.html",
-            {
-                "insumos": insumos,
-                "filtro_form": filtro_form,
-                "categoria_seleccionada": categoria is not None,
-                "offline_snapshot": offline_snapshot,
-            },
-        )
-    return redirect("funcionarios:iniciarSesion")
+    insumos = list(insumos)
+    activos = [i for i in insumos if i.activo]
+    inactivos = [i for i in insumos if not i.activo]
+
+    return render(
+        request,
+        "insumos/lista_insumos.html",
+        {
+            "insumos": insumos,
+            "activos": activos,
+            "inactivos": inactivos,
+            "filtro_form": filtro_form,
+            "categoria_seleccionada": categoria is not None,
+            "hay_filtros": categoria is not None or bool(busqueda),
+            "filtros_query": urlencode({k: request.GET[k] for k in FILTROS_LISTA if request.GET.get(k)}),
+            "offline_snapshot": offline_snapshot,
+        },
+    )
 
 @inventario_permiso("insumos", "agregar")
 def crear_insumo(request):
     if request.method == "POST":
-        form = InsumoForm(request.POST)
+        form = InsumoForm(request.POST, usuario=request.user)
         if form.is_valid():
-            form.save()
+            insumo = form.save()
+            messages.success(request, f'Insumo "{insumo.nombre}" creado correctamente.', fail_silently=True)
             return redirect("insumos:lista")
     else:
         form = InsumoForm()
@@ -58,12 +79,34 @@ def crear_insumo(request):
 class InsumoUpdateView(InventarioRequeridoMixin, UpdateView):
     claves_requeridas = ("insumos",)
     model = Insumo
-    form_class = InsumoForm
+    form_class = InsumoEditarForm
     template_name = "insumos/editar_insumo.html"
     success_url = reverse_lazy("insumos:lista")
     login_url = "funcionarios:iniciarSesion"
     slug_field = "uuid"
     slug_url_kwarg = "uuid"
+
+    @transaction.atomic
+    def form_valid(self, form):
+        insumo = form.save()
+        real = form.cleaned_data.get("cantidad_real")
+        actual = Insumo.objects.select_for_update().get(pk=insumo.pk).cantidad
+        mensaje = f'Datos de "{insumo.nombre}" actualizados correctamente.'
+        if real is not None and real != actual:
+            tipo = MovimientoInsumo.Tipo.INGRESO if real > actual else MovimientoInsumo.Tipo.USO
+            registrar_movimiento(
+                insumo_pk=insumo.pk,
+                tipo=tipo,
+                cantidad=abs(real - actual),
+                responsable=self.request.user,
+                motivo=f"Corrección: {form.cleaned_data['motivo_ajuste'].strip()}"[:100],
+            )
+            mensaje = (
+                f'Stock de "{insumo.nombre}" corregido a {real} {insumo.get_unidad_display()}. '
+                "La corrección quedó registrada en el historial."
+            )
+        messages.success(self.request, mensaje)
+        return redirect(self.success_url)
 
 
 @require_POST
@@ -85,41 +128,58 @@ def cambiar_estado_insumo(request, uuid):
         )
 
     estado = "habilitado" if insumo.activo else "deshabilitado"
-    messages.success(request, f'Insumo "{insumo.nombre}" {estado}.')
+    messages.success(request, f'Insumo "{insumo.nombre}" {estado} correctamente.')
     return redirect("insumos:lista")
 
 
-@require_POST
-@inventario_permiso("insumos", "modificar")
-def usar_insumo(request, uuid):
+def _mover_stock(request, uuid, tipo):
     insumo = get_object_or_404(Insumo, uuid=uuid)
+    volver = _url_lista(request.POST)
     if not insumo.activo:
         messages.error(request, f'El insumo "{insumo.nombre}" está deshabilitado.')
-        return redirect("insumos:lista")
-    form = UsoInsumoForm(request.POST)
- 
+        return redirect(volver)
+
+    form = MovimientoInsumoForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Indica una cantidad válida.")
-        return redirect("insumos:lista")
- 
+        messages.error(request, "Ingrese una cantidad válida (número entero mayor que 0).")
+        return redirect(volver)
+
     try:
         movimiento = registrar_movimiento(
             insumo_pk=insumo.pk,
-            tipo=MovimientoInsumo.Tipo.USO,
+            tipo=tipo,
             cantidad=form.cleaned_data["cantidad"],
             responsable=request.user,
             motivo=form.cleaned_data["motivo"],
         )
     except StockInsuficiente:
-        messages.error(request, f"No hay suficiente stock de {insumo.nombre}.")
+        messages.error(
+            request,
+            f"No es posible registrar el uso: el stock disponible de {insumo.nombre} es "
+            f"{insumo.cantidad} {insumo.get_unidad_display()}.",
+        )
     else:
+        accion = "Uso" if tipo == MovimientoInsumo.Tipo.USO else "Ingreso"
         messages.success(
             request,
-            f"Se descontaron {movimiento.cantidad} {movimiento.unidad} de "
-            f"{movimiento.insumo_nombre}. Quedan {movimiento.stock_resultante}.",
+            f"{accion} registrado: {movimiento.cantidad} {movimiento.unidad} de "
+            f"{movimiento.insumo_nombre}. Stock actual: {movimiento.stock_resultante} {movimiento.unidad}.",
         )
-    return redirect("insumos:lista")
+    return redirect(volver)
 
+
+@require_POST
+@inventario_permiso("insumos", "modificar")
+def usar_insumo(request, uuid):
+    """Registra un uso: descuenta stock."""
+    return _mover_stock(request, uuid, MovimientoInsumo.Tipo.USO)
+
+
+@require_POST
+@inventario_permiso("insumos", "modificar")
+def sumar_insumo(request, uuid):
+    """Registra un ingreso: suma stock (compra, devolución, etc.)."""
+    return _mover_stock(request, uuid, MovimientoInsumo.Tipo.INGRESO)
 
 
 class StockInsuficiente(Exception):

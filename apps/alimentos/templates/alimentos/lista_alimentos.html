@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% load static %}
- 
+
 {% block title %}Stock de alimentos{% endblock %}
 {% block page_title %}Stock de alimentos{% endblock %}
- 
+
 {% block extra_head %}
   {% if offline_snapshot %}
     <meta name="winstock-offline-snapshot" content="true">
@@ -11,104 +11,103 @@
 {% endblock %}
 
 {% block content %}
-<div class="container-xl px-0">
- 
+<div class="ws-pagina">
+
   <!-- Encabezado -->
-  <div class="d-flex flex-column flex-sm-row align-items-sm-start justify-content-between gap-3 mb-4">
+  <div class="ws-encabezado">
     <div>
-      <h1 class="h3 fw-bold mb-1">
-        Alimentos
-        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle fw-semibold align-middle ms-2 fs-6">Inventario</span>
-      </h1>
-      <p class="text-secondary mb-0">Consulta el stock de los alimentos activos.</p>
+      <h1 class="ws-titulo">Alimentos</h1>
+      <p class="ws-subtitulo">Stock de los alimentos en uso, expresado en kilogramos.</p>
     </div>
-    <div class="d-flex gap-2">
+    {% if not offline_snapshot %}
+    <div class="ws-encabezado__acciones">
       {% if permisos_inventario.alimentos.modificar or permisos_inventario.alimentos.eliminar %}
-        <a class="btn btn-outline-ws" href="{% url 'alimentos:editar_alimentos' %}">
-          <i class="bi bi-pencil-square me-1"></i>Administrar
+        <a class="btn btn-outline-ws ws-btn" href="{% url 'alimentos:editar_alimentos' %}">
+          <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Administrar
         </a>
       {% endif %}
       {% if permisos_inventario.alimentos.agregar %}
-        <a class="btn btn-ws" href="{% url 'alimentos:crearalimentos' %}">
-          <i class="bi bi-plus-lg me-1"></i>Registrar alimento
+        <a class="btn btn-outline-ws ws-btn" href="{% url 'alimentos:crearalimentos' %}" data-solo-online>
+          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar alimento
         </a>
       {% endif %}
     </div>
+    {% endif %}
   </div>
- 
-  <!-- Buscador y contador -->
-  <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3">
-    <h2 class="h5 fw-semibold mb-0">
-      Alimentos activos
-      <span id="contador-alimentos" class="badge rounded-pill text-bg-light border ms-2 align-middle">{{ alimentos|length }}</span>
-    </h2>
-    <div class="input-group" style="max-width: 320px;">
-      <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-      <input type="search" id="buscar-alimento" class="form-control" placeholder="Buscar alimento…" aria-label="Buscar alimento" autocomplete="off">
+
+  {% if offline_snapshot %}
+    <p class="ws-aviso">Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
+  {% elif permisos_inventario.alimentos.modificar %}
+    <p class="ws-ayuda">
+      <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+      Use <strong>Registrar ingreso</strong> cuando reciba alimento nuevo. Los consumos se descuentan automáticamente al registrar una ración.
+    </p>
+  {% endif %}
+
+  <!-- Búsqueda (se filtra en la misma página, sin recargar) -->
+  <div class="ws-filtros">
+    <div class="ws-campo ws-campo--ancho">
+      <label for="buscar-alimento">Buscar alimento</label>
+      <input type="search" id="buscar-alimento" class="form-control" placeholder="Escriba el nombre del alimento" autocomplete="off">
     </div>
   </div>
- 
+
+  <h2 class="ws-seccion">Alimentos activos <span class="ws-seccion__pie">(<span id="contador-alimentos">{{ alimentos|length }}</span>)</span></h2>
+
   <!-- Listado -->
-  <div class="card">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0" id="tabla-stock"{% if not offline_snapshot %} data-live-refresh="alimentos" data-live-count="#contador-alimentos"{% endif %}>
-        <thead class="table-light">
-          <tr>
-            <th class="ps-3">Alimento</th>
-            <th class="text-end pe-3">Stock registrado</th>
-            <th class="text-end pe-3">Stock mínimo</th>
-            {% if not offline_snapshot and permisos_inventario.alimentos.modificar %}<th class="text-end pe-3">Acciones</th>{% endif %}
-          </tr>
-        </thead>
-        <tbody>
-          {% for alimento in alimentos %}
-            <tr data-nombre="{{ alimento.nombre|lower }}" data-live-row>
-              <td class="ps-3 fw-medium">{{ alimento.nombre }}</td>
-              <td class="text-end pe-3 text-nowrap">
-                {% if alimento.stock <= 0 %}
-                  <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle me-2">Sin stock</span>
-                  <span class="text-danger fw-semibold">{{ alimento.stock|floatformat:"-2g" }}</span>
-                {% else %}
-                  <span class="fw-semibold">{{ alimento.stock|floatformat:"-2g" }}</span>
-                {% endif %}
-                <span class="text-secondary small">kg</span>
-              </td>
-              <td class="text-end pe-3 text-nowrap">
-                {{ alimento.stock_minimo|floatformat:"-2g" }} <span class="text-secondary small">kg</span>
-                {% if alimento.stock <= alimento.stock_minimo %}
-                  <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle ms-1">Stock bajo</span>
-                {% endif %}
-              </td>
-              {% if not offline_snapshot and permisos_inventario.alimentos.modificar %}
-                <td class="text-end pe-3">
-                  <a class="btn btn-outline-ws btn-sm" href="{% url 'alimentos:sumar_stock' alimento.pk %}" data-solo-online>
-                    <i class="bi bi-plus-lg me-1"></i>Sumar stock
-                  </a>
-                </td>
+  <div class="ws-tarjeta">
+    <table class="ws-tabla" id="tabla-stock"{% if not offline_snapshot %} data-live-refresh="alimentos" data-live-count="#contador-alimentos"{% endif %}>
+      <thead>
+        <tr>
+          <th scope="col">Alimento</th>
+          <th scope="col">Stock actual</th>
+          <th scope="col">Stock mínimo</th>
+          {% if not offline_snapshot and permisos_inventario.alimentos.modificar %}<th scope="col"><span class="visually-hidden">Acciones</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for alimento in alimentos %}
+          <tr data-nombre="{{ alimento.nombre|lower }}" data-live-row>
+            <td><span class="ws-principal">{{ alimento.nombre }}</span></td>
+            <td class="ws-cantidad">
+              <span class="ws-cantidad__numero">{{ alimento.stock|floatformat:"-2g" }}</span>
+              <span class="ws-cantidad__unidad">kg</span>
+              {% if alimento.stock <= 0 %}
+                <span class="ws-alerta"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Sin stock</span>
+              {% elif alimento.stock <= alimento.stock_minimo %}
+                <span class="ws-alerta"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Stock bajo</span>
               {% endif %}
-            </tr>
-          {% empty %}
-            <tr>
-              <td colspan="{% if offline_snapshot or not permisos_inventario.alimentos.modificar %}3{% else %}4{% endif %}" class="text-center text-secondary py-4">Aún no hay alimentos registrados.</td>
-            </tr>
-          {% endfor %}
-          <tr id="sin-resultados" hidden>
-            <td colspan="{% if offline_snapshot or not permisos_inventario.alimentos.modificar %}3{% else %}4{% endif %}" class="text-center text-secondary py-4">Ningún alimento coincide con la búsqueda.</td>
+            </td>
+            <td class="ws-nowrap" data-label="Stock mínimo">{{ alimento.stock_minimo|floatformat:"-2g" }} <span class="ws-suave">kg</span></td>
+            {% if not offline_snapshot and permisos_inventario.alimentos.modificar %}
+              <td class="ws-acciones">
+                <a class="btn btn-ws ws-btn" href="{% url 'alimentos:sumar_stock' alimento.pk %}" data-solo-online>
+                  <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar ingreso
+                </a>
+              </td>
+            {% endif %}
           </tr>
-        </tbody>
-      </table>
-    </div>
+        {% empty %}
+          <tr class="ws-vacio">
+            <td colspan="{% if offline_snapshot or not permisos_inventario.alimentos.modificar %}3{% else %}4{% endif %}">No hay alimentos registrados.</td>
+          </tr>
+        {% endfor %}
+        <tr id="sin-resultados" class="ws-vacio" hidden>
+          <td colspan="{% if offline_snapshot or not permisos_inventario.alimentos.modificar %}3{% else %}4{% endif %}">No se encontraron alimentos con ese nombre.</td>
+        </tr>
+      </tbody>
+    </table>
   </div>
- 
+
 </div>
- 
+
 <script>
 (function () {
   const input = document.getElementById('buscar-alimento');
   const table = document.getElementById('tabla-stock');
   const empty = document.getElementById('sin-resultados');
   if (!table || !empty) return;
- 
+
   function applySearch() {
     const rows = table.querySelectorAll('tbody tr[data-nombre]');
     const q = input.value.trim().toLowerCase();
@@ -127,4 +126,3 @@
 </script>
 {% if not offline_snapshot %}<script src="{% static 'js/live-list-refresh.js' %}" defer></script>{% endif %}
 {% endblock %}
- 

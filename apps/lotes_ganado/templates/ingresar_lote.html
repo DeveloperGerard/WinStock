@@ -4,82 +4,100 @@
 {% block page_title %}Lotes{% endblock %}
 
 {% block content %}
+<div class="ws-pagina ws-pagina--angosta">
+  <a class="ws-volver" href="{% url 'ganado:lotes' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a lotes</a>
+
 {% if lote and permisos_inventario.lotes.modificar or not lote and permisos_inventario.lotes.agregar %}
-<div class="mx-auto" style="max-width: 820px;">
+  <h1 class="ws-titulo">{% if lote %}Editar lote: {{ lote.nombre|default:"(sin nombre)" }}{% else %}{{ titulo }}{% endif %}</h1>
+  <p class="ws-subtitulo">
+    {% if lote %}Modifique los datos necesarios y presione <strong>Guardar lote</strong>.{% else %}Complete los datos y presione <strong>Guardar lote</strong>.{% endif %}
+  </p>
 
-  <!-- Encabezado -->
-  <div class="mb-4">
-    <h1 class="h3 fw-bold mb-1">{{ titulo }}</h1>
-    <p class="text-secondary mb-0">Completa los datos del lote de ganado.</p>
-  </div>
+  <form class="ws-tarjeta ws-tarjeta--form" method="post" data-solo-online>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="ws-campo__error mb-3">{{ form.non_field_errors }}</div>{% endif %}
 
-  <!-- Formulario -->
-  <div class="card">
-    <div class="card-body p-3 p-md-4">
-      <form method="post" data-solo-online>
-        {% csrf_token %}
+    <div class="ws-fila">
+      <div class="ws-campo{% if form.nombre.errors %} ws-campo--error{% endif %}">
+        <label for="{{ form.nombre.id_for_label }}">{{ form.nombre.label }}</label>
+        <input type="text"
+               class="form-control{% if form.nombre.errors %} is-invalid{% endif %}"
+               name="{{ form.nombre.html_name }}"
+               id="{{ form.nombre.id_for_label }}"
+               value="{{ form.nombre.value|default_if_none:'' }}"
+               maxlength="100"
+               placeholder="Ej.: Vacas en producción"
+               autofocus>
+        {% for error in form.nombre.errors %}<small class="ws-campo__error"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</small>{% endfor %}
+      </div>
 
-        {% if form.non_field_errors %}
-          <div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>
-        {% endif %}
-
-        <div class="row g-3">
-          <!-- Nombre -->
-          <div class="col-12 col-md-7">
-            <label for="{{ form.nombre.id_for_label }}" class="form-label fw-medium">{{ form.nombre.label }}</label>
-            <input type="text"
-                   class="form-control{% if form.nombre.errors %} is-invalid{% endif %}"
-                   name="{{ form.nombre.html_name }}"
-                   id="{{ form.nombre.id_for_label }}"
-                   value="{{ form.nombre.value|default_if_none:'' }}"
-                   maxlength="100"
-                   placeholder="Nombre del lote"
-                   autofocus>
-            {% for error in form.nombre.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
-          </div>
-
-          <!-- Cantidad -->
-          <div class="col-12 col-md-5">
-            <label for="{{ form.cantidad.id_for_label }}" class="form-label fw-medium">{{ form.cantidad.label }}</label>
-            <input type="number"
-                   class="form-control{% if form.cantidad.errors %} is-invalid{% endif %}"
-                   name="{{ form.cantidad.html_name }}"
-                   id="{{ form.cantidad.id_for_label }}"
-                   value="{{ form.cantidad.value|default_if_none:'' }}"
-                   min="1"
-                   inputmode="numeric"
-                   required>
-            {% for error in form.cantidad.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
-          </div>
-
-          <!-- Activo -->
-          <div class="col-12">
-            <div class="form-check form-switch">
-              <input type="checkbox"
-                     class="form-check-input{% if form.activo.errors %} is-invalid{% endif %}"
-                     role="switch"
-                     name="{{ form.activo.html_name }}"
-                     id="{{ form.activo.id_for_label }}"
-                     {% if form.activo.value %}checked{% endif %}>
-              <label class="form-check-label fw-medium" for="{{ form.activo.id_for_label }}">{{ form.activo.label }}</label>
-              <div class="form-text">Los lotes inactivos no se usan al registrar raciones.</div>
-              {% for error in form.activo.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-            </div>
-          </div>
-        </div>
-
-        <hr class="my-4">
-
-        <div class="d-flex flex-column-reverse flex-sm-row justify-content-sm-end gap-2">
-          <a class="btn btn-outline-secondary" href="{% url 'ganado:lotes' %}">Cancelar</a>
-          <button class="btn btn-ws" type="submit" data-solo-online>
-            <i class="bi bi-check2 me-1"></i>Guardar lote
-          </button>
-        </div>
-      </form>
+      <div class="ws-campo{% if form.cantidad.errors %} ws-campo--error{% endif %}">
+        <label for="{{ form.cantidad.id_for_label }}">{{ form.cantidad.label }}</label>
+        <input type="number"
+               class="form-control{% if form.cantidad.errors %} is-invalid{% endif %}"
+               name="{{ form.cantidad.html_name }}"
+               id="{{ form.cantidad.id_for_label }}"
+               value="{{ form.cantidad.value|default_if_none:'' }}"
+               min="1"
+               inputmode="numeric"
+               required>
+        {% for error in form.cantidad.errors %}<small class="ws-campo__error"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</small>{% endfor %}
+      </div>
     </div>
-  </div>
 
-</div>
+    {% if lote %}
+      {# En edición, el estado se cambia en "Deshabilitar lote" (con confirmación). Se conserva el valor actual. #}
+      {% if form.activo.value %}<input type="hidden" name="{{ form.activo.html_name }}" value="on">{% endif %}
+    {% else %}
+      <div class="ws-campo">
+        <div class="form-check form-switch">
+          <input type="checkbox"
+                 class="form-check-input{% if form.activo.errors %} is-invalid{% endif %}"
+                 role="switch"
+                 name="{{ form.activo.html_name }}"
+                 id="{{ form.activo.id_for_label }}"
+                 aria-describedby="{{ form.activo.id_for_label }}-ayuda"
+                 {% if form.activo.value %}checked{% endif %}>
+          <label class="form-check-label" for="{{ form.activo.id_for_label }}">{{ form.activo.label }}</label>
+        </div>
+        <small class="ws-campo__ayuda" id="{{ form.activo.id_for_label }}-ayuda">Solo los lotes activos aparecen al registrar raciones.</small>
+        {% for error in form.activo.errors %}<small class="ws-campo__error">{{ error }}</small>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="ws-form-pie">
+      <a class="btn btn-outline-secondary ws-btn" href="{% url 'ganado:lotes' %}">Cancelar</a>
+      <button class="btn btn-ws ws-btn" type="submit" data-solo-online>Guardar lote</button>
+    </div>
+  </form>
+
+  {% if lote and permisos_inventario.lotes.eliminar %}
+  <div class="ws-tarjeta ws-tarjeta--form ws-zona-baja">
+    {% if lote.activo %}
+      <h2 class="ws-seccion">Deshabilitar lote</h2>
+      <p class="ws-campo__ayuda">El lote dejará de aparecer al registrar raciones. Su historial se conserva y puede habilitarse nuevamente en cualquier momento.</p>
+      <form method="post" action="{% url 'ganado:cambiar_estado_lote' lote.uuid %}" data-solo-online
+            onsubmit="return confirm('¿Confirma que desea deshabilitar este lote?');">
+        {% csrf_token %}
+        <button class="btn btn-outline-secondary ws-btn" type="submit" data-solo-online>Deshabilitar lote</button>
+      </form>
+    {% else %}
+      <h2 class="ws-seccion">Habilitar lote</h2>
+      <p class="ws-campo__ayuda">Este lote está deshabilitado. Al habilitarlo, volverá a aparecer al registrar raciones.</p>
+      <form method="post" action="{% url 'ganado:cambiar_estado_lote' lote.uuid %}" data-solo-online>
+        {% csrf_token %}
+        <button class="btn btn-outline-ws ws-btn" type="submit" data-solo-online>Habilitar lote</button>
+      </form>
+    {% endif %}
+
+    {% if not lote.racion_diaria_set.exists %}
+      <p class="ws-campo__ayuda mt-3 mb-2">El lote no tiene raciones registradas, por lo que también puede eliminarse de forma definitiva.</p>
+      <a class="btn btn-outline-secondary ws-btn" href="{% url 'ganado:eliminar_lote' lote.uuid %}" data-solo-online>Eliminar lote</a>
+    {% endif %}
+  </div>
+  {% endif %}
+{% else %}
+  <p class="ws-aviso">No tiene permiso para realizar esta acción. Solicítelo al administrador del sistema.</p>
 {% endif %}
+</div>
 {% endblock %}

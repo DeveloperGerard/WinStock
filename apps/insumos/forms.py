@@ -1,13 +1,20 @@
 from django import forms
+from django.db import transaction
 
-from .models import Categoria, Insumo
+from .models import Categoria, Insumo, MovimientoInsumo
 
 
 class FiltroCategoriaForm(forms.Form):
+    q = forms.CharField(
+        required=False,
+        max_length=40,
+        label="Buscar por nombre",
+        widget=forms.TextInput(attrs={"placeholder": "Ej.: aceite", "type": "search"}),
+    )
     categoria = forms.ModelChoiceField(
         queryset=Categoria.objects.order_by("nombre"),
         required=False,
-        empty_label="Todas las categorías",
+        empty_label="Todas",
         label="Categoría",
     )
 
@@ -17,19 +24,24 @@ class InsumoForm(forms.ModelForm):
         model = Insumo
         fields = ("nombre", "categoria", "cantidad", "unidad", "stock_minimo")
         labels = {
-            "nombre": "Nombre",
+            "nombre": "Nombre del insumo",
             "categoria": "Categoría",
-            "cantidad": "Cantidad",
-            "unidad": "Unidad",
+            "cantidad": "Stock inicial",
+            "unidad": "Unidad de medida",
             "stock_minimo": "Stock mínimo",
         }
+        help_texts = {
+            "cantidad": "Cantidad disponible actualmente en bodega.",
+            "stock_minimo": "Se enviará una alerta cuando el stock llegue a este valor o menos. Use 0 para desactivar las alertas.",
+        }
         widgets = {
-            "nombre": forms.TextInput(attrs={"placeholder": "Ej.: Filtro hidráulico"}),
-            "cantidad": forms.NumberInput(attrs={"step": "1"}),
-            "stock_minimo": forms.NumberInput(attrs={"step": "1", "min": "0", "placeholder": "Ej.: 5"}),
+            "nombre": forms.TextInput(attrs={"placeholder": "Ej.: Aceite de motor 15W40", "autocomplete": "off"}),
+            "cantidad": forms.NumberInput(attrs={"step": "1", "min": "0", "inputmode": "numeric"}),
+            "stock_minimo": forms.NumberInput(attrs={"step": "1", "min": "0", "inputmode": "numeric", "placeholder": "Ej.: 5"}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, usuario=None, **kwargs):
+        self.usuario = usuario
         super().__init__(*args, **kwargs)
         categoria = self._categoria_actual()
         if categoria is not None:
@@ -77,6 +89,65 @@ class InsumoForm(forms.ModelForm):
         return cleaned
 
 
-class UsoInsumoForm(forms.Form):
+    @transaction.atomic
+    def save(self, commit=True):
+        """Al crear un insumo, deja la cantidad inicial registrada en el historial."""
+        es_nuevo = self.instance.pk is None
+        insumo = super().save(commit=commit)
+        if commit and es_nuevo and insumo.cantidad > 0 and self.usuario is not None:
+            MovimientoInsumo.objects.create(
+                insumo=insumo,
+                insumo_nombre=insumo.nombre,
+                unidad=insumo.unidad,
+                tipo=MovimientoInsumo.Tipo.INGRESO,
+                cantidad=insumo.cantidad,
+                stock_anterior=0,
+                stock_resultante=insumo.cantidad,
+                responsable=self.usuario,
+                motivo="Cantidad inicial",
+            )
+        return insumo
+
+
+class InsumoEditarForm(InsumoForm):
+    """Edita los datos del insumo. La cantidad solo cambia con una corrección registrada."""
+
+    cantidad_real = forms.IntegerField(
+        required=False,
+        min_value=0,
+        label="Stock real (conteo físico)",
+        help_text="Complete este campo solo si el conteo en bodega no coincide con el sistema.",
+        widget=forms.NumberInput(attrs={"step": "1", "min": "0", "inputmode": "numeric"}),
+    )
+    motivo_ajuste = forms.CharField(
+        required=False,
+        max_length=80,
+        label="Motivo de la corrección",
+        widget=forms.TextInput(attrs={"placeholder": "Ej.: Conteo físico en bodega"}),
+    )
+
+    class Meta(InsumoForm.Meta):
+        fields = ("nombre", "categoria", "unidad", "stock_minimo")
+
+    def clean(self):
+        cleaned = super().clean()
+        real = cleaned.get("cantidad_real")
+        if real is not None and real != self.instance.cantidad and not cleaned.get("motivo_ajuste", "").strip():
+            self.add_error("motivo_ajuste", "Indique el motivo de la corrección.")
+        return cleaned
+
+    def save(self, commit=True):
+        # Guarda solo los datos descriptivos: la cantidad la maneja la vista con un movimiento.
+        insumo = forms.ModelForm.save(self, commit=False)
+        if commit:
+            insumo.save(update_fields=list(self.Meta.fields))
+        return insumo
+
+
+class MovimientoInsumoForm(forms.Form):
     cantidad = forms.IntegerField(min_value=1)
     motivo = forms.CharField(max_length=100, required=False)
+
+
+# Nombre anterior, se mantiene por compatibilidad.
+UsoInsumoForm = MovimientoInsumoForm

@@ -222,3 +222,6 @@ __marimo__/
 # Claves privadas Web Push / VAPID
 private_key.pem
 public_key.pem
+
+# auditoria con IA
+devClaude/

@@ -39,7 +39,7 @@ class LoginPWATemplateTests(SimpleTestCase):
         script = b"".join(response.streaming_content).decode()
 
         self.assertIn("['/', '/?offline_snapshot=1']", script)
-        self.assertIn("'/static/css/inicio.css'", script)
+        self.assertIn("'/static/winstock-ui.css'", script)
         self.assertNotIn("['/', '/alimentos/?offline_snapshot=1']", script)
 
     def test_base_template_offers_pwa_installation(self):

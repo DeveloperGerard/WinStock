@@ -9,6 +9,7 @@ urlpatterns = [
     path('<uuid:uuid>/editar/', views.InsumoUpdateView.as_view(), name='editar'),
     path('<uuid:uuid>/estado/', views.cambiar_estado_insumo, name='cambiar_estado'),
     path("<uuid:uuid>/usar/", views.usar_insumo, name="usar"),
+    path("<uuid:uuid>/sumar/", views.sumar_insumo, name="sumar"),
     path("movimientos/", views.movimientos_insumo, name="movimientos"),
 ]
 

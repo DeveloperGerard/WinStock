@@ -4,184 +4,144 @@
 {% block page_title %}Reportes{% endblock %}
 
 {% block content %}
-<div class="container-xl px-0">
+<div class="ws-pagina">
 
   <!-- Encabezado -->
-  <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-3 mb-3">
+  <div class="ws-encabezado">
     <div>
-      <h1 class="h3 fw-bold mb-1">Movimientos de insumos</h1>
-      <p class="text-secondary mb-0">
-        <i class="bi bi-clock me-1"></i>Del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}
-        · generado el {{ fecha_generacion|date:"d/m/Y H:i" }}
+      <h1 class="ws-titulo">Movimientos de insumos</h1>
+      <p class="ws-subtitulo">
+        Período del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}. Información generada el {{ fecha_generacion|date:"d/m/Y" }} a las {{ fecha_generacion|date:"H:i" }}.
       </p>
     </div>
-    <a class="btn btn-ws align-self-start" data-solo-online
-       href="?{% if querystring %}{{ querystring }}&amp;{% endif %}export=xlsx">
-      <i class="bi bi-file-earmark-excel me-1"></i>Exportar Excel
-    </a>
+    <div class="ws-encabezado__acciones">
+      <a class="btn btn-outline-ws ws-btn" data-solo-online
+         href="?{% if querystring %}{{ querystring }}&amp;{% endif %}export=xlsx">
+        <i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>Exportar Excel
+      </a>
+    </div>
   </div>
 
   {% include "reportes/_tabs.html" with tab="movimientos_insumos" %}
 
   <!-- Filtros -->
-  <div class="card mb-4">
-    <div class="card-body p-3 p-md-4">
-      <form method="get" class="row g-3 align-items-end" data-solo-online>
-        <div class="col-6 col-md-3 col-xl-2">
-          <label for="mi-desde" class="form-label fw-medium">Desde</label>
-          <input id="mi-desde" type="date" name="desde" value="{{ desde|date:'Y-m-d' }}" class="form-control">
-        </div>
-        <div class="col-6 col-md-3 col-xl-2">
-          <label for="mi-hasta" class="form-label fw-medium">Hasta</label>
-          <input id="mi-hasta" type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}" class="form-control">
-        </div>
-        <div class="col-12 col-md-6 col-xl-3">
-          <label for="mi-insumo" class="form-label fw-medium">Insumo</label>
-          <select id="mi-insumo" name="insumo" class="form-select">
-            <option value="">Todos</option>
-            {% for insumo in insumos %}
-              <option value="{{ insumo.pk }}" {% if insumo_seleccionado == insumo.pk|stringformat:"s" %}selected{% endif %}>{{ insumo.nombre }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-6 col-md-3 col-xl-2">
-          <label for="mi-tipo" class="form-label fw-medium">Tipo</label>
-          <select id="mi-tipo" name="tipo" class="form-select">
-            <option value="">Todos</option>
-            <option value="entradas" {% if tipo == "entradas" %}selected{% endif %}>Entradas</option>
-            <option value="salidas" {% if tipo == "salidas" %}selected{% endif %}>Salidas</option>
-          </select>
-        </div>
-        <div class="col-6 col-md-3 col-xl-3">
-          <label for="mi-motivo" class="form-label fw-medium">Motivo</label>
-          <input id="mi-motivo" type="search" name="motivo" value="{{ motivo }}" class="form-control" placeholder="Ej: mantención">
-        </div>
-        <div class="col-12 d-flex gap-2 justify-content-sm-end">
-          <a class="btn btn-outline-secondary" href="{% url 'reportes:movimientos_insumos' %}">Limpiar</a>
-          <button class="btn btn-ws" type="submit"><i class="bi bi-funnel me-1"></i>Filtrar</button>
-        </div>
-      </form>
+  <form method="get" class="ws-filtros ws-tarjeta" role="search" data-solo-online>
+    <div class="ws-campo">
+      <label for="mi-desde">Desde</label>
+      <input id="mi-desde" type="date" name="desde" value="{{ desde|date:'Y-m-d' }}" class="form-control">
     </div>
-  </div>
+    <div class="ws-campo">
+      <label for="mi-hasta">Hasta</label>
+      <input id="mi-hasta" type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}" class="form-control">
+    </div>
+    <div class="ws-campo">
+      <label for="mi-insumo">Insumo</label>
+      <select id="mi-insumo" name="insumo" class="form-select">
+        <option value="">Todos</option>
+        {% for insumo in insumos %}
+          <option value="{{ insumo.pk }}" {% if insumo_seleccionado == insumo.pk|stringformat:"s" %}selected{% endif %}>{{ insumo.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ws-campo">
+      <label for="mi-tipo">Tipo de movimiento</label>
+      <select id="mi-tipo" name="tipo" class="form-select">
+        <option value="">Todos</option>
+        <option value="entradas" {% if tipo == "entradas" %}selected{% endif %}>Solo ingresos</option>
+        <option value="salidas" {% if tipo == "salidas" %}selected{% endif %}>Solo usos</option>
+      </select>
+    </div>
+    <div class="ws-campo">
+      <label for="mi-motivo">Motivo</label>
+      <input id="mi-motivo" type="search" name="motivo" value="{{ motivo }}" class="form-control" placeholder="Ej.: Mantención">
+    </div>
+    <div class="ws-filtros__botones">
+      <button class="btn btn-ws ws-btn" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>Buscar</button>
+      <a class="btn btn-link ws-btn" href="{% url 'reportes:movimientos_insumos' %}">Limpiar búsqueda</a>
+    </div>
+  </form>
 
   <!-- Resumen por insumo -->
-  <section class="mb-4" aria-labelledby="mi-resumen">
-    <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
-      <h2 id="mi-resumen" class="h5 fw-semibold mb-0">Resumen por insumo</h2>
-      <span class="badge rounded-pill text-bg-light border fs-6">{{ resumen|length }}</span>
-    </div>
-    <div class="card">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
+  <section class="ws-bloque" aria-labelledby="mi-resumen">
+    <h2 id="mi-resumen" class="ws-seccion">Resumen por insumo <span class="ws-seccion__pie">({{ resumen|length }})</span></h2>
+    <div class="ws-tarjeta">
+      <table class="ws-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Insumo</th>
+            <th scope="col" class="ws-num">Ingresos</th>
+            <th scope="col" class="ws-num">Usos</th>
+            <th scope="col" class="ws-num">Saldo neto</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in resumen %}
             <tr>
-              <th class="ps-3">Insumo</th>
-              <th class="text-end">Entradas</th>
-              <th class="text-end">Salidas</th>
-              <th class="text-end pe-3">Saldo neto</th>
+              <td><span class="ws-principal">{{ r.insumo_nombre }}</span></td>
+              <td class="ws-num" data-label="Ingresos">{% if r.entradas %}+{{ r.entradas }}{% else %}0{% endif %} <span class="ws-suave">{{ r.unidad }}</span></td>
+              <td class="ws-num" data-label="Usos">{% if r.salidas %}−{{ r.salidas }}{% else %}0{% endif %} <span class="ws-suave">{{ r.unidad }}</span></td>
+              <td class="ws-num" data-label="Saldo neto"><strong>{{ r.neto }}</strong> <span class="ws-suave">{{ r.unidad }}</span></td>
             </tr>
-          </thead>
-          <tbody>
-            {% for r in resumen %}
-              <tr>
-                <td class="ps-3 fw-medium">{{ r.insumo_nombre }}</td>
-                <td class="text-end text-nowrap">
-                  {% if r.entradas %}<span class="text-success">+{{ r.entradas }}</span>{% else %}<span class="text-secondary">0</span>{% endif %}
-                  <span class="text-secondary small">{{ r.unidad }}</span>
-                </td>
-                <td class="text-end text-nowrap">
-                  {% if r.salidas %}<span class="text-danger">−{{ r.salidas }}</span>{% else %}<span class="text-secondary">0</span>{% endif %}
-                  <span class="text-secondary small">{{ r.unidad }}</span>
-                </td>
-                <td class="text-end text-nowrap pe-3">
-                  <span class="fw-semibold {% if r.neto < 0 %}text-danger{% endif %}">{{ r.neto }}</span>
-                  <span class="text-secondary small">{{ r.unidad }}</span>
-                </td>
-              </tr>
-            {% empty %}
-              <tr><td colspan="4" class="text-center text-secondary py-4">No hay movimientos en este período.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+          {% empty %}
+            <tr class="ws-vacio"><td colspan="4">No hay movimientos en este período.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
   </section>
 
   <!-- Detalle -->
-  <section aria-labelledby="mi-detalle">
-    <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
-      <h2 id="mi-detalle" class="h5 fw-semibold mb-0">Detalle</h2>
-      <span class="badge rounded-pill text-bg-light border fs-6">{{ page_obj.paginator.count }}</span>
-    </div>
-    <div class="card">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
+  <section class="ws-bloque" aria-labelledby="mi-detalle">
+    <h2 id="mi-detalle" class="ws-seccion">Detalle <span class="ws-seccion__pie">({{ page_obj.paginator.count }})</span></h2>
+    <div class="ws-tarjeta ws-tabla-contenedor">
+      <table class="ws-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Insumo</th>
+            <th scope="col">Tipo</th>
+            <th scope="col" class="ws-num">Cantidad</th>
+            <th scope="col" class="ws-num">Stock resultante</th>
+            <th scope="col">Motivo</th>
+            <th scope="col">Usuario</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in page_obj %}
             <tr>
-              <th class="ps-3">Fecha</th>
-              <th>Insumo</th>
-              <th>Tipo</th>
-              <th class="text-end">Cantidad</th>
-              <th class="text-end">Stock</th>
-              <th>Motivo</th>
-              <th class="pe-3">Usuario</th>
+              <td class="ws-nowrap" data-label="Fecha">{{ m.fecha|date:"d/m/Y H:i" }}</td>
+              <td data-label="Insumo"><strong>{{ m.insumo_nombre }}</strong></td>
+              <td data-label="Tipo">{{ m.get_tipo_display }}</td>
+              <td class="ws-num" data-label="Cantidad">
+                <span class="fw-semibold">{{ m.cantidad }}</span>
+                <span class="ws-suave">{{ m.unidad }}</span>
+              </td>
+              <td class="ws-num" data-label="Stock resultante">
+                <span class="ws-suave">{{ m.stock_anterior }} <i class="bi bi-arrow-right mx-1" aria-hidden="true"></i></span>
+                <strong>{{ m.stock_resultante }}</strong>
+              </td>
+              <td data-label="Motivo">{% if m.motivo %}{{ m.motivo }}{% else %}<span class="ws-suave">—</span>{% endif %}</td>
+              <td class="ws-nowrap" data-label="Usuario">{{ m.responsable.full_name }}</td>
             </tr>
-          </thead>
-          <tbody>
-            {% for m in page_obj %}
-              <tr>
-                <td class="ps-3 text-nowrap">{{ m.fecha|date:"d/m/Y H:i" }}</td>
-                <td class="fw-medium">{{ m.insumo_nombre }}</td>
-                <td>
-                  {% if m.tipo == "uso" %}
-                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
-                      <i class="bi bi-dash-circle me-1"></i>{{ m.get_tipo_display }}
-                    </span>
-                  {% else %}
-                    <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
-                      <i class="bi bi-plus-circle me-1"></i>{{ m.get_tipo_display }}
-                    </span>
-                  {% endif %}
-                </td>
-                <td class="text-end text-nowrap">
-                  <span class="fw-semibold">{{ m.cantidad }}</span>
-                  <span class="text-secondary small">{{ m.unidad }}</span>
-                </td>
-                <td class="text-end text-nowrap text-secondary small">
-                  {{ m.stock_anterior }} <i class="bi bi-arrow-right mx-1"></i>
-                  <span class="text-body fw-medium">{{ m.stock_resultante }}</span>
-                </td>
-                <td>{% if m.motivo %}{{ m.motivo }}{% else %}<span class="text-secondary">—</span>{% endif %}</td>
-                <td class="pe-3 text-nowrap">{{ m.responsable.full_name }}</td>
-              </tr>
-            {% empty %}
-              <tr><td colspan="7" class="text-center text-secondary py-4">No hay movimientos que coincidan con los filtros.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+          {% empty %}
+            <tr class="ws-vacio"><td colspan="7">No hay movimientos para la búsqueda realizada.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
 
     <!-- Paginación -->
     {% if page_obj.has_other_pages %}
-    <nav class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 mt-3" aria-label="Paginación">
-      <span class="text-secondary small">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
-      <ul class="pagination pagination-sm mb-0">
+    <nav class="ws-paginacion" aria-label="Paginación">
+      <span class="ws-paginacion__texto">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+      <div class="ws-paginacion__botones">
         {% if page_obj.has_previous %}
-          <li class="page-item"><a class="page-link" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page=1" aria-label="Primera">&laquo;</a></li>
-          <li class="page-item"><a class="page-link" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Anterior</a></li>
-        {% else %}
-          <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
-          <li class="page-item disabled"><span class="page-link">Anterior</span></li>
+          <a class="btn btn-outline-ws ws-btn" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Página anterior</a>
         {% endif %}
         {% if page_obj.has_next %}
-          <li class="page-item"><a class="page-link" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Siguiente</a></li>
-          <li class="page-item"><a class="page-link" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.paginator.num_pages }}" aria-label="Última">&raquo;</a></li>
-        {% else %}
-          <li class="page-item disabled"><span class="page-link">Siguiente</span></li>
-          <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+          <a class="btn btn-outline-ws ws-btn" data-solo-online href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Página siguiente<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></a>
         {% endif %}
-      </ul>
+      </div>
     </nav>
     {% endif %}
   </section>

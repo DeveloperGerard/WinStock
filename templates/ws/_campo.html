@@ -1,0 +1,17 @@
+{% comment %}
+  Campo de formulario con el estilo unificado de WinStock.
+  Uso: {% include "ws/_campo.html" with campo=form.nombre %}
+  Opcional: unidad="kg" muestra la unidad al lado del campo.
+{% endcomment %}
+<div class="ws-campo{% if campo.errors %} ws-campo--error{% endif %}">
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required and "(opcional)" not in campo.label %} <span class="ws-opcional">(opcional)</span>{% endif %}</label>
+  {% if unidad %}
+    <div class="input-group">{{ campo }}<span class="input-group-text">{{ unidad }}</span></div>
+  {% else %}
+    {{ campo }}
+  {% endif %}
+  {% if campo.help_text %}<div class="ws-campo__ayuda" id="{{ campo.id_for_label }}-ayuda">{{ campo.help_text|safe }}</div>{% endif %}
+  {% for error in campo.errors %}
+    <small class="ws-campo__error"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</small>
+  {% endfor %}
+</div>

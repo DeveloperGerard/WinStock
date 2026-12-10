@@ -20,6 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="{% static 'base.css' %}" rel="stylesheet">
+  <link href="{% static 'winstock-ui.css' %}" rel="stylesheet">
 
   <!-- Estilos de la tarjeta de instalación y del modo sin conexión -->
   <style>
@@ -121,7 +122,7 @@
               </span>
               <div>
                 <strong id="push-title" class="d-block small">Alertas de stock bajo</strong>
-                <p class="small mb-0 opacity-75">Recibe avisos en este dispositivo.</p>
+                <p class="small mb-0 opacity-75">Reciba avisos en este dispositivo.</p>
               </div>
             </div>
             <button id="stock-notifications-button"
@@ -142,8 +143,8 @@
                 <i class="bi bi-phone"></i>
               </span>
               <div>
-                <strong id="install-title" class="d-block small">WinStock en tu dispositivo</strong>
-                <p class="small mb-0 opacity-75">Accede más rápido desde tu pantalla de inicio.</p>
+                <strong id="install-title" class="d-block small">WinStock en su dispositivo</strong>
+                <p class="small mb-0 opacity-75">Acceda más rápido desde su pantalla de inicio.</p>
               </div>
             </div>
             <button id="install-app" class="btn btn-light btn-sm w-100 fw-semibold" type="button" data-solo-online>
@@ -210,8 +211,8 @@
           <div class="d-flex align-items-start gap-2 flex-grow-1">
             <i class="bi bi-wifi-off fs-5"></i>
             <div class="small">
-              <strong class="d-block">Estás sin conexión</strong>
-              Ves la última información guardada. No puedes crear, modificar, filtrar ni generar informes hasta
+              <strong class="d-block">Sin conexión a Internet</strong>
+              Se muestra la última información guardada. No es posible crear, modificar, filtrar ni generar informes hasta
               recuperar la conexión.
             </div>
           </div>
@@ -232,7 +233,7 @@
       {% endif %}
 
       {% if user.is_authenticated and not inventarios_permitidos %}
-      <div class="small text-white-50 px-3 py-2">No tienes módulos asignados. Consulta al administrador.</div>
+      <div class="small text-white-50 px-3 py-2">No tiene módulos asignados. Solicite acceso al administrador del sistema.</div>
       {% endif %}
       <!-- fin mensajes -->
 
@@ -281,7 +282,7 @@
           {% else %}
             <div class="text-center text-secondary py-5 px-3">
               <i class="bi bi-bell-slash fs-2 d-block mb-2"></i>
-              <p class="mb-0 small">No tienes notificaciones recientes.</p>
+              <p class="mb-0 small">No tiene notificaciones recientes.</p>
             </div>
           {% endif %}
         </div>
@@ -523,7 +524,7 @@
           console.error('No se pudieron activar las alertas de stock:', error);
           const msg = (error && error.message) || '';
           const texto = msg.toLowerCase().includes('push service error')
-            ? 'El navegador bloqueó el servicio push (en Brave, activa "Usar servicios de Google para mensajería push" en Configuración > Privacidad).'
+            ? 'El navegador bloqueó el servicio push (en Brave, active "Usar servicios de Google para mensajería push" en Configuración > Privacidad).'
             : (msg || 'No se pudieron activar las alertas');
           mostrarEstadoNotificaciones(texto);
           stockNotificationButton.disabled = false;
@@ -568,8 +569,8 @@
         if (!installPrompt) {
           showInstallHelp(
             isIOS
-              ? 'En Safari, toca Compartir y elige “Añadir a pantalla de inicio”.'
-              : 'Abre el menú del navegador y elige “Instalar WinStock” o “Instalar aplicación”. Si no aparece, prueba con HTTPS y un navegador compatible.'
+              ? 'En Safari, presione Compartir y elija “Añadir a pantalla de inicio”.'
+              : 'Abra el menú del navegador y elija “Instalar WinStock” o “Instalar aplicación”. Si no aparece, intente con HTTPS y un navegador compatible.'
           );
           return;
         }
@@ -584,11 +585,11 @@
           if (outcome === 'accepted') {
             if (installCard) installCard.hidden = true;
           } else {
-            showInstallHelp('Instalación cancelada. Puedes intentarlo de nuevo cuando quieras.');
+            showInstallHelp('Instalación cancelada. Puede intentarlo nuevamente cuando lo desee.');
           }
         } catch (error) {
           console.error('No se pudo abrir el diálogo de instalación:', error);
-          showInstallHelp('No se pudo iniciar la instalación. Prueba desde el menú del navegador.');
+          showInstallHelp('No se pudo iniciar la instalación. Intente desde el menú del navegador.');
         } finally {
           installButton.disabled = false;
         }
@@ -684,7 +685,7 @@
           item.remove();
           actualizarContadorNotificaciones(data.restantes);
           if (notificationsList && !notificationsList.querySelector('.notification-item')) {
-            notificationsList.innerHTML = '<div class="text-center text-secondary py-5 px-3"><i class="bi bi-bell-slash fs-2 d-block mb-2"></i><p class="mb-0 small">No tienes notificaciones recientes.</p></div>';
+            notificationsList.innerHTML = '<div class="text-center text-secondary py-5 px-3"><i class="bi bi-bell-slash fs-2 d-block mb-2"></i><p class="mb-0 small">No tiene notificaciones recientes.</p></div>';
             if (notificationsFooter) notificationsFooter.hidden = true;
           }
         } catch (error) {

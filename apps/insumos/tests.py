@@ -189,3 +189,106 @@ class InsumoTextInjectionTests(TestCase):
         listing = self.client.get(reverse("insumos:lista"))
         self.assertContains(listing, "&lt;script&gt;alert(1)&lt;/script&gt;")
         self.assertNotContains(listing, "<script>alert(1)</script>")
+
+
+class FlujoStockInsumoTests(TestCase):
+    """Uso, ingreso, creación y corrección: todo cambio de cantidad queda en el historial."""
+
+    def setUp(self):
+        self.funcionario = Funcionario.objects.create_user(
+            rut="22222222-2",
+            password="Clave-Prueba-2026!",
+            first_name="Pedro",
+            last_name="Bodega",
+            email="insumo-flujo@example.com",
+        )
+        inventario, _ = Inventario.objects.get_or_create(
+            clave="insumos", defaults={"nombre": "Insumos"}
+        )
+        inventario.usuarios.add(self.funcionario)
+        self.client.force_login(self.funcionario)
+        self.insumo = Insumo.objects.create(nombre="Aceite 15W40", cantidad=10, unidad="Litros")
+
+    def _movimientos(self):
+        from .models import MovimientoInsumo
+        return MovimientoInsumo.objects.filter(insumo=self.insumo)
+
+    def test_sumar_aumenta_stock_y_registra_ingreso(self):
+        respuesta = self.client.post(
+            reverse("insumos:sumar", args=[self.insumo.uuid]),
+            {"cantidad": 5, "motivo": "Compra"},
+        )
+        self.assertRedirects(respuesta, reverse("insumos:lista"))
+        self.insumo.refresh_from_db()
+        self.assertEqual(self.insumo.cantidad, 15)
+        mov = self._movimientos().get()
+        self.assertEqual((mov.tipo, mov.cantidad, mov.stock_anterior, mov.stock_resultante), ("ingreso", 5, 10, 15))
+
+    def test_sacar_mas_de_lo_que_hay_no_cambia_nada(self):
+        self.client.post(reverse("insumos:usar", args=[self.insumo.uuid]), {"cantidad": 11})
+        self.insumo.refresh_from_db()
+        self.assertEqual(self.insumo.cantidad, 10)
+        self.assertFalse(self._movimientos().exists())
+
+    def test_sacar_conserva_la_busqueda_al_volver(self):
+        respuesta = self.client.post(
+            reverse("insumos:usar", args=[self.insumo.uuid]),
+            {"cantidad": 2, "q": "aceite"},
+        )
+        self.assertRedirects(respuesta, reverse("insumos:lista") + "?q=aceite")
+        self.insumo.refresh_from_db()
+        self.assertEqual(self.insumo.cantidad, 8)
+
+    def test_sumar_get_no_permitido(self):
+        respuesta = self.client.get(reverse("insumos:sumar", args=[self.insumo.uuid]))
+        self.assertEqual(respuesta.status_code, 405)
+
+    def test_crear_registra_cantidad_inicial_en_historial(self):
+        from .models import MovimientoInsumo
+        self.client.post(
+            reverse("insumos:crear"),
+            {"nombre": "Grasa", "cantidad": "7", "unidad": "Kilogramos", "categoria": "", "stock_minimo": "1"},
+        )
+        mov = MovimientoInsumo.objects.get(insumo_nombre="Grasa")
+        self.assertEqual((mov.tipo, mov.cantidad, mov.stock_resultante, mov.motivo), ("ingreso", 7, 7, "Cantidad inicial"))
+
+    def test_editar_sin_corregir_no_cambia_cantidad_ni_historial(self):
+        self.client.post(
+            reverse("insumos:editar", args=[self.insumo.uuid]),
+            {"nombre": "Aceite motor", "unidad": "Litros", "categoria": "", "stock_minimo": "3"},
+        )
+        self.insumo.refresh_from_db()
+        self.assertEqual((self.insumo.nombre, self.insumo.cantidad, self.insumo.stock_minimo), ("Aceite motor", 10, 3))
+        self.assertFalse(self._movimientos().exists())
+
+    def test_editar_con_correccion_exige_motivo(self):
+        respuesta = self.client.post(
+            reverse("insumos:editar", args=[self.insumo.uuid]),
+            {"nombre": "Aceite 15W40", "unidad": "Litros", "categoria": "", "stock_minimo": "0", "cantidad_real": "6"},
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Indique el motivo de la corrección.")
+        self.insumo.refresh_from_db()
+        self.assertEqual(self.insumo.cantidad, 10)
+
+    def test_editar_con_correccion_registra_movimiento(self):
+        self.client.post(
+            reverse("insumos:editar", args=[self.insumo.uuid]),
+            {
+                "nombre": "Aceite 15W40", "unidad": "Litros", "categoria": "", "stock_minimo": "0",
+                "cantidad_real": "6", "motivo_ajuste": "Conteo en bodega",
+            },
+        )
+        self.insumo.refresh_from_db()
+        self.assertEqual(self.insumo.cantidad, 6)
+        mov = self._movimientos().get()
+        self.assertEqual((mov.tipo, mov.cantidad, mov.motivo), ("uso", 4, "Corrección: Conteo en bodega"))
+
+    def test_lista_muestra_acciones_claras_y_busca_por_nombre(self):
+        Insumo.objects.create(nombre="Filtro de aire", cantidad=0, unidad="Unidades")
+        respuesta = self.client.get(reverse("insumos:lista"), {"q": "aceite"})
+        self.assertContains(respuesta, "Aceite 15W40")
+        self.assertNotContains(respuesta, "Filtro de aire")
+        self.assertContains(respuesta, "Registrar uso")
+        self.assertContains(respuesta, "Registrar ingreso")
+        self.assertContains(respuesta, 'class="ws-editar"')

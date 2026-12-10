@@ -341,14 +341,15 @@ class ModulosYPermisosTests(TestCase):
 
         respuesta = self.client.get(reverse("insumos:lista"))
         self.assertEqual(respuesta.status_code, 200)
-        self.assertNotContains(respuesta, "Registrar insumo")
-        self.assertNotContains(respuesta, ">Usar</button>")
-        self.assertNotContains(respuesta, ">Editar</a>")
-        self.assertNotContains(respuesta, "Deshabilitar")
+        self.assertNotContains(respuesta, "Nuevo insumo")
+        self.assertNotContains(respuesta, 'data-modo="sacar"')
+        self.assertNotContains(respuesta, 'data-modo="sumar"')
+        self.assertNotContains(respuesta, 'class="ws-editar"')
+        self.assertNotContains(respuesta, 'id="moverModal"')
 
         respuesta_crear = self.client.get(reverse("insumos:crear"))
         self.assertEqual(respuesta_crear.status_code, 200)
-        self.assertNotContains(respuesta_crear, "Crear insumo")
+        self.assertNotContains(respuesta_crear, "Guardar insumo")
 
     def test_raciones_requiere_modulo_raciones(self):
         # Tener alimentos y lotes ya no basta sin el módulo raciones

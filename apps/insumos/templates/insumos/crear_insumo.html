@@ -1,43 +1,39 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Registrar insumo · WinStock{% endblock %}
+{% block title %}Nuevo insumo · WinStock{% endblock %}
 {% block page_title %}Insumos{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'crear_insumo.css' %}">{% endblock %}
 
 {% block content %}
-{% if permisos_inventario.insumos.agregar %}
-<section class="registro-insumo">
-  <div class="registro-insumo__intro">
-    <div>
-      <h2>Registrar insumo</h2>
-      <p>Completa los datos para agregar un insumo al inventario.</p>
-    </div>
-    <a class="btn btn-outline-secondary" href="{% url 'insumos:lista' %}">Volver a insumos</a>
-  </div>
+<div class="ws-pagina ws-pagina--angosta">
+  <a class="ws-volver" href="{% url 'insumos:lista' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a insumos</a>
 
-  <form class="registro-insumo__form" method="post" data-solo-online>
+  {% if permisos_inventario.insumos.agregar %}
+  <h1 class="ws-titulo">Nuevo insumo</h1>
+  <p class="ws-subtitulo">Complete los datos y presione <strong>Guardar insumo</strong>.</p>
+
+  <form class="ws-tarjeta ws-tarjeta--form" method="post" data-solo-online>
     {% csrf_token %}
-    {{ form.non_field_errors }}
+    {% if form.non_field_errors %}<div class="ws-campo__error mb-3">{{ form.non_field_errors }}</div>{% endif %}
 
-    <div class="registro-insumo__fields">
-      {% for campo in form %}
-        <div class="registro-insumo__field{% if campo.errors %} registro-insumo__field--error{% endif %}">
-          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {{ campo }}
-          {% if campo.help_text %}<small class="text-secondary">{{ campo.help_text }}</small>{% endif %}
-          {% for error in campo.errors %}
-            <small class="registro-insumo__error">{{ error }}</small>
-          {% endfor %}
-        </div>
-      {% endfor %}
+    {% include "ws/_campo.html" with campo=form.nombre %}
+    <div class="ws-fila">
+      {% include "ws/_campo.html" with campo=form.categoria %}
+      {% include "ws/_campo.html" with campo=form.unidad %}
+    </div>
+    <div class="ws-fila">
+      {% include "ws/_campo.html" with campo=form.cantidad %}
+      {% include "ws/_campo.html" with campo=form.stock_minimo %}
     </div>
 
-    <div class="registro-insumo__actions">
-      <button class="registro-insumo__submit" type="submit" data-solo-online>Crear insumo</button>
+    <div class="ws-form-pie">
+      <a class="btn btn-outline-secondary ws-btn" href="{% url 'insumos:lista' %}">Cancelar</a>
+      <button class="btn btn-ws ws-btn" type="submit" data-solo-online>Guardar insumo</button>
     </div>
   </form>
-</section>
-{% endif %}
+  {% else %}
+  <p class="ws-aviso">No tiene permiso para agregar insumos. Solicítelo al administrador del sistema.</p>
+  {% endif %}
+</div>
 {% include "insumos/_filtro_unidades_js.html" %}
 {% endblock %}
