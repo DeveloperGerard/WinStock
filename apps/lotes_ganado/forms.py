@@ -6,6 +6,11 @@ class LoteForm(forms.ModelForm):
     class Meta:
         model = Lote
         fields = ['nombre', 'cantidad', 'activo']
+        widget = {
+            'cantidad': forms.NumberInput(attrs={
+                'placeholder': 3,
+            }))
+        }
 
     def clean_cantidad(self):
         cantidad = self.cleaned_data['cantidad']
