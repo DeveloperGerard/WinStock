@@ -1,0 +1,58 @@
+{% comment %}
+  Contenido del banco de notificaciones (campana).
+  Se usa al cargar cada página (base.html) y en /notificaciones/panel/,
+  que lo entrega ya armado para actualizarlo sin recargar.
+{% endcomment %}
+<div class="modal-body p-0">
+  {% if notificaciones_recientes %}
+    <ul class="ws-notif__lista" id="notifications-list">
+      {% for n in notificaciones_recientes %}
+        {% with titulo=n.titulo|lower %}
+        <li class="ws-notif__item {% if not n.leida %}ws-notif__item--nueva{% endif %}
+                   {% if 'agotado' in titulo %}ws-notif__item--agotado{% elif 'stock bajo' in titulo %}ws-notif__item--bajo{% else %}ws-notif__item--info{% endif %}"
+            data-notif-id="{{ n.id }}" data-leida="{{ n.leida|yesno:'true,false' }}">
+          <span class="ws-notif__icono" aria-hidden="true">
+            {% if 'agotado' in titulo %}<i class="bi bi-x-octagon-fill"></i>
+            {% elif 'stock bajo' in titulo %}<i class="bi bi-exclamation-triangle-fill"></i>
+            {% else %}<i class="bi bi-archive-fill"></i>{% endif %}
+          </span>
+          <a href="{{ n.url }}" class="ws-notif__enlace notification-link">
+            <span class="ws-notif__titulo">
+              {% if not n.leida %}<span class="ws-notif__punto" aria-hidden="true"></span><span class="visually-hidden">Sin leer: </span>{% endif %}{{ n.titulo }}
+            </span>
+            <span class="ws-notif__mensaje">{{ n.mensaje }}</span>
+            <time class="ws-notif__fecha" datetime="{{ n.creada|date:'c' }}">
+              <i class="bi bi-clock" aria-hidden="true"></i> {{ n.creada|date:"d/m/Y H:i" }}
+            </time>
+          </a>
+          <button type="button" class="ws-notif__borrar notification-delete"
+            aria-label="Eliminar notificación: {{ n.titulo }}" title="Eliminar notificación">
+            <i class="bi bi-trash3" aria-hidden="true"></i>
+          </button>
+        </li>
+        {% endwith %}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="ws-notif__vacio">
+      <span class="ws-notif__vacio-icono" aria-hidden="true"><i class="bi bi-bell-slash"></i></span>
+      <p class="ws-notif__vacio-titulo">Todo en orden</p>
+      <p class="ws-notif__vacio-texto">No tiene notificaciones recientes. Aquí aparecerán los avisos de stock bajo, stock agotado y registros deshabilitados.</p>
+    </div>
+  {% endif %}
+</div>
+{% if notificaciones_recientes %}
+  <div class="modal-footer ws-notif__pie" id="notifications-footer">
+    <span class="ws-notif__resumen" id="notifications-unread-text">
+      {% if notificaciones_no_leidas_count %}
+        {{ notificaciones_no_leidas_count }} sin leer
+      {% else %}
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i> Todo al día
+      {% endif %}
+    </span>
+    <button type="button" class="btn btn-ws ws-btn" id="mark-all-notifications-read"
+      {% if not notificaciones_no_leidas_count %}disabled{% endif %}>
+      <i class="bi bi-check2-all me-1" aria-hidden="true"></i>Marcar todas como leídas
+    </button>
+  </div>
+{% endif %}

@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET, require_POST
 
 from .models import Notificacion, PushSubscription
@@ -163,3 +164,29 @@ def eliminar_notificacion(request):
     ).delete()
     restantes = Notificacion.objects.filter(usuario=request.user, leida=False).count()
     return JsonResponse({"ok": True, "eliminada": bool(eliminadas), "restantes": restantes})
+
+
+NOTIFICACIONES_EN_PANEL = 5
+
+
+def contexto_panel_notificaciones(usuario):
+    """Datos del banco de notificaciones (campana) de un usuario."""
+    qs = Notificacion.objects.filter(usuario=usuario)
+    return {
+        "notificaciones_recientes": list(qs[:NOTIFICACIONES_EN_PANEL]),
+        "notificaciones_no_leidas_count": qs.filter(leida=False).count(),
+    }
+
+
+@login_required
+@require_GET
+def panel_notificaciones(request):
+    """Devuelve el panel de la campana ya armado, para actualizarlo sin recargar."""
+    contexto = contexto_panel_notificaciones(request.user)
+    html = render_to_string("includes/_notificaciones_panel.html", contexto)
+    respuesta = JsonResponse({
+        "no_leidas": contexto["notificaciones_no_leidas_count"],
+        "html": html,
+    })
+    respuesta["Cache-Control"] = "no-store"
+    return respuesta

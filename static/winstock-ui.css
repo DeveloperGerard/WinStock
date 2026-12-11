@@ -627,3 +627,204 @@
     .ws-detalle__quitar { padding-top: 0; }
     .ws-detalle__quitar .ws-btn { width: 100%; }
 }
+
+/* ==========================================================================
+   13. Banco de notificaciones (campana)
+   Colores por tipo de aviso: rojo = agotado, ámbar = stock bajo,
+   verde = otros avisos (registros deshabilitados).
+   ========================================================================== */
+
+.ws-notif .modal-content {
+    border: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 18px 48px rgba(23, 61, 48, .22);
+}
+
+.ws-notif__cabecera {
+    gap: 14px;
+    padding: 18px 20px;
+    background: var(--ws-fondo-cabecera);
+    border-bottom: 1px solid var(--ws-borde);
+}
+
+.ws-notif__cabecera-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border-radius: 12px;
+    background: var(--ws-green);
+    color: #fff;
+    font-size: 1.25rem;
+}
+
+.ws-notif__cabecera-titulo { font-size: 1.3rem; font-weight: 700; margin: 0; color: var(--ws-texto); }
+.ws-notif__cabecera-sub { margin: 0; font-size: .95rem; color: var(--ws-suave); }
+
+/* Envoltorio para que el cuerpo siga desplazándose dentro del modal */
+.ws-notif__panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.ws-notif__lista { list-style: none; margin: 0; padding: 8px; }
+
+.ws-notif__item {
+    --ws-notif-color: var(--ws-green);
+    --ws-notif-fondo: #e8f0ec;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 12px 14px 16px;
+    border-radius: 12px;
+    transition: background-color .15s ease, opacity .2s ease, transform .2s ease;
+}
+
+.ws-notif__item + .ws-notif__item { margin-top: 4px; }
+.ws-notif__item:hover { background: #f6f8f5; }
+
+.ws-notif__item--bajo { --ws-notif-color: #b54708; --ws-notif-fondo: #fef0c7; }
+.ws-notif__item--agotado { --ws-notif-color: var(--ws-alerta); --ws-notif-fondo: #fee4e2; }
+
+/* Aviso sin leer: franja lateral del color del tipo y fondo suave */
+.ws-notif__item--nueva { background: #f3f7f4; }
+.ws-notif__item--nueva::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 4px;
+    border-radius: 4px;
+    background: var(--ws-notif-color);
+}
+
+.ws-notif__item--saliendo { opacity: .35; transform: translateX(8px); }
+
+.ws-notif__icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 50%;
+    background: var(--ws-notif-fondo);
+    color: var(--ws-notif-color);
+    font-size: 1.15rem;
+}
+
+.ws-notif__enlace {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: var(--ws-texto);
+    text-decoration: none;
+}
+
+.ws-notif__enlace:hover .ws-notif__titulo { text-decoration: underline; }
+.ws-notif__enlace:focus-visible { outline: 3px solid var(--ws-foco); outline-offset: 4px; border-radius: 6px; }
+
+.ws-notif__titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.ws-notif__item--nueva .ws-notif__titulo { font-weight: 700; }
+
+.ws-notif__punto {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    border-radius: 50%;
+    background: var(--ws-notif-color);
+}
+
+.ws-notif__mensaje { font-size: .98rem; color: var(--ws-suave); line-height: 1.4; overflow-wrap: anywhere; }
+.ws-notif__fecha { font-size: .88rem; color: #7a867f; }
+
+.ws-notif__borrar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ws-suave);
+    font-size: 1.1rem;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.ws-notif__borrar:hover,
+.ws-notif__borrar:focus-visible { background: #fee4e2; color: var(--ws-alerta); border-color: #fecdca; }
+.ws-notif__borrar:focus-visible { outline: 3px solid rgba(180, 35, 24, .25); }
+
+.ws-notif__vacio { text-align: center; padding: 40px 24px 44px; }
+
+.ws-notif__vacio-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: 14px;
+    border-radius: 50%;
+    background: #e8f0ec;
+    color: var(--ws-green);
+    font-size: 2rem;
+}
+
+.ws-notif__vacio-titulo { font-size: 1.15rem; font-weight: 700; margin: 0 0 4px; color: var(--ws-texto); }
+.ws-notif__vacio-texto { margin: 0 auto; max-width: 340px; color: var(--ws-suave); }
+
+.ws-notif__pie {
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--ws-fondo-cabecera);
+    border-top: 1px solid var(--ws-borde);
+}
+
+.ws-notif__resumen { font-weight: 600; color: var(--ws-texto); }
+.ws-notif__resumen .bi { color: var(--ws-green); }
+
+/* Campana de la barra superior: se sacude un momento cuando llega un aviso */
+#notifications-badge { font-size: .75rem; min-width: 1.5em; }
+
+.ws-campana--nueva .bi-bell { display: inline-block; animation: ws-campana 0.9s ease-in-out 2; }
+
+@keyframes ws-campana {
+    0%, 100% { transform: rotate(0); }
+    15% { transform: rotate(16deg); }
+    30% { transform: rotate(-14deg); }
+    45% { transform: rotate(10deg); }
+    60% { transform: rotate(-8deg); }
+    75% { transform: rotate(4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-campana--nueva .bi-bell { animation: none; }
+    .ws-notif__item { transition: none; }
+}
+
+@media (max-width: 575.98px) {
+    .ws-notif__pie { flex-direction: column-reverse; align-items: stretch; text-align: center; }
+    .ws-notif__pie .ws-btn { width: 100%; }
+    .ws-notif__item { gap: 10px; padding-left: 14px; }
+}

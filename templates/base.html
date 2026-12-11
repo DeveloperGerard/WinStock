@@ -247,61 +247,23 @@
   {% endwith %}
 
   <!-- Modal: Banco de notificaciones -->
-  <div class="modal fade" id="notificacionesModal" tabindex="-1" aria-labelledby="notificacionesModalLabel" aria-hidden="true">
+  <div class="modal fade ws-notif" id="notificacionesModal" tabindex="-1" aria-labelledby="notificacionesModalLabel" aria-hidden="true"
+    data-panel-url="{% url 'inventarios:panel_notificaciones' %}"
+    data-read-url="{% url 'inventarios:marcar_leidas' %}"
+    data-delete-url="{% url 'inventarios:eliminar_notificacion' %}">
     <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered">
       <div class="modal-content">
-        <div class="modal-header">
-          <h2 class="modal-title h5 fw-semibold mb-0" id="notificacionesModalLabel">
-            <i class="bi bi-bell me-2 text-success"></i>Notificaciones
-          </h2>
+        <div class="modal-header ws-notif__cabecera">
+          <span class="ws-notif__cabecera-icono" aria-hidden="true"><i class="bi bi-bell-fill"></i></span>
+          <div class="flex-grow-1">
+            <h2 class="ws-notif__cabecera-titulo" id="notificacionesModalLabel">Notificaciones</h2>
+            <p class="ws-notif__cabecera-sub">Sus avisos de inventario más recientes</p>
+          </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
         </div>
-        <div class="modal-body p-0">
-          {% if notificaciones_recientes %}
-            <div class="list-group list-group-flush" id="notifications-list">
-              {% for n in notificaciones_recientes %}
-                <div class="list-group-item py-3 px-3 notification-item {% if not n.leida %}bg-success-subtle bg-opacity-25{% endif %}"
-                     data-notif-id="{{ n.id }}" data-leida="{{ n.leida|yesno:'true,false' }}">
-                  <div class="d-flex align-items-start gap-2">
-                    <a href="{{ n.url }}" class="notification-link flex-grow-1 text-decoration-none">
-                      <div class="d-flex w-100 justify-content-between align-items-start gap-2">
-                        <strong class="small {% if not n.leida %}text-success-emphasis{% endif %}">{{ n.titulo }}</strong>
-                        <small class="text-secondary text-nowrap">{{ n.creada|date:"d/m H:i" }}</small>
-                      </div>
-                      <p class="mb-0 small text-secondary mt-1">{{ n.mensaje }}</p>
-                    </a>
-                    <button type="button" class="btn btn-outline-secondary btn-sm notification-delete"
-                      data-delete-url="{% url 'inventarios:eliminar_notificacion' %}"
-                      aria-label="Eliminar notificación: {{ n.titulo }}" title="Eliminar notificación">
-                      <i class="bi bi-trash" aria-hidden="true"></i>
-                    </button>
-                  </div>
-                </div>
-              {% endfor %}
-            </div>
-          {% else %}
-            <div class="text-center text-secondary py-5 px-3">
-              <i class="bi bi-bell-slash fs-2 d-block mb-2"></i>
-              <p class="mb-0 small">No tiene notificaciones recientes.</p>
-            </div>
-          {% endif %}
+        <div class="ws-notif__panel" id="notifications-panel" aria-live="polite">
+          {% include "includes/_notificaciones_panel.html" %}
         </div>
-        {% if notificaciones_recientes %}
-          <div class="modal-footer justify-content-between" id="notifications-footer">
-            <span class="small text-secondary" id="notifications-unread-text">
-              {% if notificaciones_no_leidas_count %}
-                {{ notificaciones_no_leidas_count }} sin leer
-              {% else %}
-                Todo al día
-              {% endif %}
-            </span>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="mark-all-notifications-read"
-              data-read-url="{% url 'inventarios:marcar_leidas' %}"
-              {% if not notificaciones_no_leidas_count %}disabled{% endif %}>
-              <i class="bi bi-check2-all me-1"></i>Marcar todas como leídas
-            </button>
-          </div>
-        {% endif %}
       </div>
     </div>
   </div>
@@ -601,99 +563,133 @@
       installPrompt = null;
     });
 
-    // ---- Banco de notificaciones: marcar como leídas ------------------------
+    // ---- Banco de notificaciones (campana) -----------------------------------
+    // El panel se actualiza solo: cada 15 s mientras la pestaña está visible,
+    // al volver a la pestaña, al abrir la campana y apenas llega un aviso push.
+    const notificationsModal = document.getElementById('notificacionesModal');
+    const notificationsPanel = document.getElementById('notifications-panel');
     const notificationsBadge = document.getElementById('notifications-badge');
-    const notificationsUnreadText = document.getElementById('notifications-unread-text');
-    const markAllReadBtn = document.getElementById('mark-all-notifications-read');
-    const notificationsList = document.getElementById('notifications-list');
-    const notificationsFooter = document.getElementById('notifications-footer');
+    const notificationsBell = document.getElementById('notifications-center-btn');
+    const esCopiaSinConexion = !!document.querySelector('meta[name="winstock-offline-snapshot"]');
+    let notificacionesNoLeidas = Number(notificationsBadge?.textContent.trim()) || 0;
+    let refrescandoNotificaciones = false;
 
     const actualizarContadorNotificaciones = (restantes) => {
       if (notificationsBadge) {
-        notificationsBadge.textContent = restantes;
+        notificationsBadge.textContent = restantes > 99 ? '99+' : restantes;
         notificationsBadge.hidden = restantes <= 0;
       }
-      if (notificationsUnreadText) {
-        notificationsUnreadText.textContent = restantes > 0 ? `${restantes} sin leer` : 'Todo al día';
+      if (notificationsBell) {
+        notificationsBell.setAttribute('aria-label',
+          restantes > 0 ? `Notificaciones: ${restantes} sin leer` : 'Notificaciones');
+        if (restantes > notificacionesNoLeidas) {
+          // Animación breve para que se note que llegó algo nuevo.
+          notificationsBell.classList.remove('ws-campana--nueva');
+          void notificationsBell.offsetWidth;
+          notificationsBell.classList.add('ws-campana--nueva');
+        }
       }
-      if (markAllReadBtn) {
-        markAllReadBtn.disabled = restantes <= 0;
-      }
+      notificacionesNoLeidas = restantes;
     };
 
-    if (markAllReadBtn) {
-      markAllReadBtn.addEventListener('click', async () => {
-        try {
-          const response = await fetch(markAllReadBtn.dataset.readUrl, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRFToken': csrfToken
-            },
-            body: JSON.stringify({})
-          });
-          if (!response.ok) return;
-          document.querySelectorAll('.notification-item').forEach((item) => {
-            item.classList.remove('bg-success-subtle', 'bg-opacity-25');
-            item.dataset.leida = 'true';
-            const title = item.querySelector('strong');
-            if (title) title.classList.remove('text-success-emphasis');
-          });
-          actualizarContadorNotificaciones(0);
-        } catch (error) {
-          console.error('No se pudieron marcar las notificaciones como leídas:', error);
+    async function refrescarNotificaciones() {
+      if (!notificationsModal || !notificationsPanel || esCopiaSinConexion) return;
+      if (refrescandoNotificaciones || !navigator.onLine) return;
+      refrescandoNotificaciones = true;
+      try {
+        const response = await fetch(notificationsModal.dataset.panelUrl, {
+          cache: 'no-store',
+          credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        // Si la sesión venció, la respuesta es una redirección al login.
+        if (!response.ok || response.redirected) return;
+        const data = await response.json();
+        if (notificationsPanel.innerHTML.trim() !== data.html.trim()) {
+          notificationsPanel.innerHTML = data.html;
         }
+        actualizarContadorNotificaciones(data.no_leidas);
+      } catch (error) {
+        // Sin conexión: el siguiente ciclo vuelve a intentarlo.
+      } finally {
+        refrescandoNotificaciones = false;
+      }
+    }
+
+    async function enviarAccionNotificacion(url, cuerpo, opciones = {}) {
+      return fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify(cuerpo),
+        ...opciones
       });
     }
 
-    document.querySelectorAll('.notification-item').forEach((item) => {
-      const link = item.querySelector('.notification-link');
-      if (link) link.addEventListener('click', () => {
-        if (item.dataset.leida === 'true' || !markAllReadBtn) return;
-        const id = Number(item.dataset.notifId);
-        if (!id) return;
-        fetch(markAllReadBtn.dataset.readUrl, {
-          method: 'POST',
-          credentials: 'same-origin',
-          keepalive: true,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrfToken
-          },
-          body: JSON.stringify({ id })
-        }).catch(() => { });
-      });
-
-      const deleteBtn = item.querySelector('.notification-delete');
-      if (deleteBtn) deleteBtn.addEventListener('click', async () => {
-        const id = Number(item.dataset.notifId);
-        if (!id) return;
-        deleteBtn.disabled = true;
-        try {
-          const response = await fetch(deleteBtn.dataset.deleteUrl, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRFToken': csrfToken
-            },
-            body: JSON.stringify({ id })
-          });
-          if (!response.ok) throw new Error('No se pudo eliminar la notificación.');
-          const data = await response.json();
-          item.remove();
-          actualizarContadorNotificaciones(data.restantes);
-          if (notificationsList && !notificationsList.querySelector('.notification-item')) {
-            notificationsList.innerHTML = '<div class="text-center text-secondary py-5 px-3"><i class="bi bi-bell-slash fs-2 d-block mb-2"></i><p class="mb-0 small">No tiene notificaciones recientes.</p></div>';
-            if (notificationsFooter) notificationsFooter.hidden = true;
+    if (notificationsModal && notificationsPanel) {
+      // Delegación de eventos: funciona también con el contenido que llega nuevo.
+      notificationsPanel.addEventListener('click', async (event) => {
+        const markAll = event.target.closest('#mark-all-notifications-read');
+        if (markAll) {
+          markAll.disabled = true;
+          try {
+            const response = await enviarAccionNotificacion(notificationsModal.dataset.readUrl, {});
+            if (response.ok) await refrescarNotificaciones();
+            else markAll.disabled = false;
+          } catch (error) {
+            markAll.disabled = false;
+            console.error('No se pudieron marcar las notificaciones como leídas:', error);
           }
-        } catch (error) {
-          console.error('No se pudo eliminar la notificación:', error);
-          deleteBtn.disabled = false;
+          return;
+        }
+
+        const deleteBtn = event.target.closest('.notification-delete');
+        if (deleteBtn) {
+          const item = deleteBtn.closest('[data-notif-id]');
+          const id = Number(item?.dataset.notifId);
+          if (!id) return;
+          deleteBtn.disabled = true;
+          item.classList.add('ws-notif__item--saliendo');
+          try {
+            const response = await enviarAccionNotificacion(notificationsModal.dataset.deleteUrl, { id });
+            if (!response.ok) throw new Error('No se pudo eliminar la notificación.');
+            await refrescarNotificaciones();
+          } catch (error) {
+            console.error('No se pudo eliminar la notificación:', error);
+            item.classList.remove('ws-notif__item--saliendo');
+            deleteBtn.disabled = false;
+          }
+          return;
+        }
+
+        const link = event.target.closest('.notification-link');
+        if (link) {
+          const item = link.closest('[data-notif-id]');
+          const id = Number(item?.dataset.notifId);
+          if (!id || item.dataset.leida === 'true') return;
+          enviarAccionNotificacion(notificationsModal.dataset.readUrl, { id }, { keepalive: true })
+            .catch(() => { });
         }
       });
-    });
+
+      notificationsModal.addEventListener('show.bs.modal', refrescarNotificaciones);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refrescarNotificaciones();
+      });
+      window.setInterval(() => {
+        if (!document.hidden) refrescarNotificaciones();
+      }, 15000);
+
+      // El Service Worker avisa cuando recibe una notificación push.
+      if (navigator.serviceWorker) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          if (event.data && event.data.type === 'NUEVA_NOTIFICACION') refrescarNotificaciones();
+        });
+      }
+    }
 
     // ---- Cerrar sesión: desvincula el dispositivo y limpia la caché ----------
     const logoutLink = document.getElementById('logout-link');

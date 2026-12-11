@@ -5,7 +5,7 @@ from .models import Lote
 class LoteForm(forms.ModelForm):
     class Meta:
         model = Lote
-        fields = ['nombre', 'cantidad', 'activo']
+        fields = ('nombre', 'cantidad', 'activo')
         widget = {
             'cantidad': forms.NumberInput(attrs={
                 'placeholder': 3

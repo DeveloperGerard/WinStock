@@ -619,3 +619,71 @@ class ModulosYPermisosTests(TestCase):
         self.assertContains(response, "Uso")
         self.assertContains(response, '<span class="fw-semibold">5</span>', html=False)
         self.assertNotContains(response, '<span class="fw-semibold text-danger">−5</span>', html=False)
+
+
+class PanelNotificacionesTests(TestCase):
+    """Campana que se actualiza sin recargar y envío push con prioridad alta."""
+
+    def setUp(self):
+        rol, _ = Rol.objects.get_or_create(nombre="adm")
+        self.usuario = Funcionario.objects.create_user(
+            email="panel@winstock.cl", password="Password123!", rut="77.777.777-7",
+            first_name="Panel", last_name="Prueba", rol=rol,
+        )
+        self.otro = Funcionario.objects.create_user(
+            email="otro-panel@winstock.cl", password="Password123!", rut="66.666.666-6",
+            first_name="Otro", last_name="Usuario", rol=rol,
+        )
+        self.url = reverse("inventarios:panel_notificaciones")
+
+    def test_requiere_sesion(self):
+        respuesta = self.client.get(self.url)
+        self.assertEqual(respuesta.status_code, 302)
+
+    def test_devuelve_conteo_y_html_solo_del_usuario(self):
+        Notificacion.objects.create(usuario=self.usuario, titulo="Stock bajo: Maíz", mensaje="Quedan 10 kg")
+        Notificacion.objects.create(usuario=self.usuario, titulo="Stock agotado: Avena", mensaje="Sin stock", leida=True)
+        Notificacion.objects.create(usuario=self.otro, titulo="Ajena", mensaje="No debe verse")
+        self.client.force_login(self.usuario)
+
+        respuesta = self.client.get(self.url)
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta["Cache-Control"], "no-store")
+        datos = respuesta.json()
+        self.assertEqual(datos["no_leidas"], 1)
+        self.assertIn("Stock bajo: Maíz", datos["html"])
+        self.assertIn("ws-notif__item--bajo", datos["html"])
+        self.assertIn("ws-notif__item--agotado", datos["html"])
+        self.assertNotIn("Ajena", datos["html"])
+
+    def test_panel_vacio(self):
+        self.client.force_login(self.usuario)
+        datos = self.client.get(self.url).json()
+        self.assertEqual(datos["no_leidas"], 0)
+        self.assertIn("No tiene notificaciones recientes", datos["html"])
+
+    def test_solo_get(self):
+        self.client.force_login(self.usuario)
+        self.assertEqual(self.client.post(self.url).status_code, 405)
+
+    def test_pagina_incluye_panel_y_ruta(self):
+        Notificacion.objects.create(usuario=self.usuario, titulo="Stock bajo: Maíz", mensaje="Quedan 10 kg")
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get("/")
+        self.assertContains(respuesta, 'id="notifications-panel"')
+        self.assertContains(respuesta, self.url)
+        self.assertContains(respuesta, "Stock bajo: Maíz")
+
+    @patch("pywebpush.webpush")
+    def test_push_se_envia_con_urgencia_alta(self, webpush):
+        from apps.inventarios.stock_alerts import _enviar_a_suscripcion
+
+        suscripcion = PushSubscription.objects.create(
+            usuario=self.usuario, endpoint="https://push.example.com/x", p256dh="k", auth="a",
+        )
+        with patch("apps.inventarios.stock_alerts.push_configurado", return_value=True), \
+                patch("apps.inventarios.stock_alerts._private_key", return_value="clave"), \
+                self.settings(VAPID_ADMIN_EMAIL="admin@winstock.cl"):
+            self.assertTrue(_enviar_a_suscripcion(suscripcion, {"title": "t", "body": "b"}))
+        self.assertEqual(webpush.call_args.kwargs["headers"], {"Urgency": "high"})

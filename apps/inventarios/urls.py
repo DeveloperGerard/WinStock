@@ -10,4 +10,5 @@ urlpatterns = [
     path("desuscribir/", views.desuscribir, name="desuscribir"),
     path("leer/", views.marcar_leidas, name="marcar_leidas"),
     path("eliminar/", views.eliminar_notificacion, name="eliminar_notificacion"),
+    path("panel/", views.panel_notificaciones, name="panel_notificaciones"),
 ]

@@ -1,5 +1,5 @@
 from .acceso import claves_permitidas
-from .models import Inventario, Notificacion, PermisoInventario
+from .models import Inventario, PermisoInventario
 
 
 def inventarios_permitidos(request):
@@ -45,9 +45,11 @@ def inventarios_permitidos(request):
                         "modificar": permiso.puede_modificar,
                         "eliminar": permiso.puede_eliminar,
                     }
-        qs = Notificacion.objects.filter(usuario=request.user)
-        recientes = list(qs[:5])
-        no_leidas = qs.filter(leida=False).count()
+        from .views import contexto_panel_notificaciones
+
+        panel = contexto_panel_notificaciones(request.user)
+        recientes = panel["notificaciones_recientes"]
+        no_leidas = panel["notificaciones_no_leidas_count"]
     else:
         recientes = []
         no_leidas = 0

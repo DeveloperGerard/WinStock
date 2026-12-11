@@ -144,6 +144,9 @@ def _enviar_a_suscripcion(suscripcion, payload):
             vapid_private_key=_private_key(),
             vapid_claims={"sub": f"mailto:{settings.VAPID_ADMIN_EMAIL}"},
             ttl=60 * 60 * 12,
+            # Prioridad alta: Android entrega el aviso aunque el teléfono esté
+            # en reposo o la aplicación cerrada (sin ella puede retrasarlo).
+            headers={"Urgency": "high"},
             timeout=8,
         )
         return True

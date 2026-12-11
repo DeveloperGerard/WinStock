@@ -1,5 +1,5 @@
-const STATIC_CACHE_NAME = 'winstock-static-v12';
-const PAGES_CACHE_NAME = 'winstock-pages-v6';
+const STATIC_CACHE_NAME = 'winstock-static-v13';
+const PAGES_CACHE_NAME = 'winstock-pages-v7';
 const OFFLINE_URL = '/static/pwa/offline.html';
 const SNAPSHOT_PAGES = [
   ['/', '/?offline_snapshot=1'],
@@ -275,12 +275,23 @@ self.addEventListener('push', (event) => {
     badge: '/static/pwa/icon-192.png',
     tag: data.tag || 'winstock-notificacion',
     renotify: true,
+    silent: false,
+    // Vibración (ms: vibra, pausa, vibra...). Android la usa cuando el
+    // teléfono no está en silencio y el canal de notificaciones lo permite.
+    vibrate: [300, 120, 300, 120, 300],
+    timestamp: Date.now(),
     data: { url: data.url || '/' }
   };
 
   // Las notificaciones móviles deben mostrarse desde el Service Worker para
   // seguir disponibles cuando la PWA está cerrada o en segundo plano.
-  event.waitUntil(self.registration.showNotification(title, options));
+  // Además se avisa a las pestañas abiertas para que actualicen la campana.
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(title, options),
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      windows.forEach((client) => client.postMessage({ type: 'NUEVA_NOTIFICACION' }));
+    })
+  ]));
 });
 
 self.addEventListener('notificationclick', (event) => {
