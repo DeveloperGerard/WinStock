@@ -9,24 +9,11 @@ from .decorators import rol_requerido
 from django.contrib import messages
 
 from apps.alimentos.models import Alimento
-from apps.raciones.models import Racion_diaria
-from apps.inventarios.acceso import inventario_requerido, claves_permitidas
+from apps.inventarios.acceso import inventario_requerido
 
 @login_required
 def inicio(request):
-    claves = claves_permitidas(request.user)
-    puede_raciones = "raciones" in claves
-
-    ultimas_raciones = (
-        Racion_diaria.objects
-        .select_related("lote_id", "usuario_id")
-        .order_by("-fecha", "-id")[:5]
-        if puede_raciones else []
-    )
-
     return render(request, "inicio.html", {
-        "ultimas_raciones": ultimas_raciones,
-        "puede_raciones": puede_raciones,
         "offline_snapshot": request.GET.get("offline_snapshot") == "1",
     })
 

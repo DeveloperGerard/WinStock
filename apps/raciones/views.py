@@ -10,6 +10,7 @@ from apps.alimentos.models import Alimento, Movimientos_alimentos
 from .forms import RacionForm, DetalleRacionFormSet, HistorialFiltroForm
 from .models import Detalle_racion, Racion_diaria
 from apps.inventarios.acceso import inventario_permiso, inventario_requerido
+from apps.inventarios.formato import cantidad as fmt_cantidad
 
 
 @inventario_permiso("raciones", "agregar")
@@ -46,7 +47,7 @@ def raciones(request):
                             if alimento.stock < cantidad:
                                 raise ValueError(
                                     f"Stock insuficiente de {alimento.nombre}. Disponible: "
-                                    f"{alimento.stock} kg; solicitado: {cantidad} kg."
+                                    f"{fmt_cantidad(alimento.stock)} kg; solicitado: {fmt_cantidad(cantidad)} kg."
                                 )
 
                         racion = form.save(commit=False)

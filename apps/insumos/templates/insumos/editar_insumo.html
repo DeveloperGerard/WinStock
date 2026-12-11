@@ -26,7 +26,7 @@
 
     <h2 class="ws-seccion">Corrección de stock</h2>
     <p class="ws-campo__ayuda mb-3">
-      Stock registrado en el sistema: <strong>{{ object.cantidad }} {{ object.get_unidad_display }}</strong>.
+      Stock registrado en el sistema: <strong>{{ object.cantidad|floatformat:"-2g" }} {{ object.get_unidad_display }}</strong>.
       Los consumos e ingresos diarios se registran desde la lista con <strong>Registrar uso</strong> y <strong>Registrar ingreso</strong>.
     </p>
     <div class="ws-fila">
@@ -35,7 +35,7 @@
     </div>
 
     <div class="ws-form-pie">
-      <a class="btn btn-outline-secondary ws-btn" href="{% url 'insumos:lista' %}">Cancelar</a>
+      <a class="btn btn-cancelar ws-btn" href="{% url 'insumos:lista' %}">Cancelar</a>
       <button class="btn btn-ws ws-btn" type="submit" data-solo-online>Guardar cambios</button>
     </div>
   </form>
@@ -47,7 +47,7 @@
     <form method="post" action="{% url 'insumos:cambiar_estado' object.uuid %}" data-solo-online
           onsubmit="return confirm('¿Confirma que desea deshabilitar este insumo?');">
       {% csrf_token %}
-      <button class="btn btn-outline-secondary ws-btn" type="submit" data-solo-online>Deshabilitar insumo</button>
+      <button class="btn btn-outline-peligro ws-btn" type="submit" data-solo-online>Deshabilitar insumo</button>
     </form>
   </div>
   {% endif %}

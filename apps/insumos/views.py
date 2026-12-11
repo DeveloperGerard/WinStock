@@ -14,6 +14,7 @@ from .models import Insumo, MovimientoInsumo
 from .forms import FiltroCategoriaForm, InsumoEditarForm, InsumoForm, MovimientoInsumoForm
 from apps.inventarios.acceso import InventarioRequeridoMixin, inventario_permiso, inventario_requerido
 from apps.inventarios.stock_alerts import notificar_deshabilitacion
+from apps.inventarios.formato import cantidad as fmt_cantidad
 
 FILTROS_LISTA = ("q", "categoria")
 
@@ -156,14 +157,14 @@ def _mover_stock(request, uuid, tipo):
         messages.error(
             request,
             f"No es posible registrar el uso: el stock disponible de {insumo.nombre} es "
-            f"{insumo.cantidad} {insumo.get_unidad_display()}.",
+            f"{fmt_cantidad(insumo.cantidad)} {insumo.get_unidad_display()}.",
         )
     else:
         accion = "Uso" if tipo == MovimientoInsumo.Tipo.USO else "Ingreso"
         messages.success(
             request,
-            f"{accion} registrado: {movimiento.cantidad} {movimiento.unidad} de "
-            f"{movimiento.insumo_nombre}. Stock actual: {movimiento.stock_resultante} {movimiento.unidad}.",
+            f"{accion} registrado: {fmt_cantidad(movimiento.cantidad)} {movimiento.unidad} de "
+            f"{movimiento.insumo_nombre}. Stock actual: {fmt_cantidad(movimiento.stock_resultante)} {movimiento.unidad}.",
         )
     return redirect(volver)
 
@@ -199,7 +200,7 @@ def registrar_movimiento(*, insumo_pk, tipo, cantidad, responsable, motivo=""):
     if tipo == MovimientoInsumo.Tipo.USO:
         if cantidad > anterior:
             raise StockInsuficiente(
-                f"Hay {anterior} {insumo.unidad} de {insumo.nombre} y se intentó usar {cantidad}."
+                f"Hay {fmt_cantidad(anterior)} {insumo.unidad} de {insumo.nombre} y se intentó usar {fmt_cantidad(cantidad)}."
             )
         nuevo = anterior - cantidad
     else:

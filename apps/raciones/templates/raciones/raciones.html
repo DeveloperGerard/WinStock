@@ -24,17 +24,10 @@
         {% endif %}
       </p>
     </div>
-    {% if not offline_snapshot %}
-    <div class="ws-encabezado__acciones">
-      <a href="{% url 'raciones:historial' %}" class="btn btn-outline-ws ws-btn" data-solo-online>
-        <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Historial de raciones
-      </a>
-    </div>
-    {% endif %}
   </div>
 
   {% if offline_snapshot %}
-    <p class="ws-aviso">Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
+    <p class="ws-aviso ws-aviso--offline"><i class="bi bi-wifi-off" aria-hidden="true"></i>Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
   {% endif %}
 
   {% if not offline_snapshot and permisos_inventario.raciones.agregar %}
@@ -74,9 +67,6 @@
         <h2 class="ws-seccion">Alimentos de la ración</h2>
         <p>Indique la cantidad utilizada de cada alimento.</p>
       </div>
-      <button type="button" class="btn btn-outline-ws ws-btn" id="agregar-detalle" data-solo-online>
-        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Agregar otro alimento
-      </button>
     </div>
 
     {{ formset.management_form }}
@@ -102,10 +92,16 @@
             {% for error in detalle.kg.errors %}<small class="ws-campo__error"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</small>{% endfor %}
           </div>
           <div class="ws-detalle__quitar">
-            <button type="button" class="btn btn-outline-secondary ws-btn quitar-detalle" data-solo-online>Quitar</button>
+            <button type="button" class="btn btn-outline-peligro ws-btn quitar-detalle" data-solo-online>Quitar</button>
           </div>
         </div>
       {% endfor %}
+    </div>
+
+    <div class="ws-detalle__agregar">
+      <button type="button" class="btn btn-ws ws-btn" id="agregar-detalle" data-solo-online>
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Agregar otro alimento
+      </button>
     </div>
 
     <div class="ws-form-pie">
@@ -120,6 +116,11 @@
   <div class="ws-bloque">
     <div class="ws-bloque__cabecera">
       <h2 class="ws-seccion">Últimas raciones registradas</h2>
+      {% if not offline_snapshot %}
+      <a href="{% url 'raciones:historial' %}" class="btn btn-outline-ws ws-btn" data-solo-online>
+        <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Ver historial completo
+      </a>
+      {% endif %}
     </div>
     <div class="ws-tarjeta">
       <table class="ws-tabla">
@@ -168,7 +169,7 @@
       </div>
     </div>
     <div class="ws-detalle__quitar">
-      <button type="button" class="btn btn-outline-secondary ws-btn quitar-detalle" data-solo-online>Quitar</button>
+      <button type="button" class="btn btn-outline-peligro ws-btn quitar-detalle" data-solo-online>Quitar</button>
     </div>
   </div>
 </template>
@@ -252,7 +253,7 @@
   }
 
   function fmt(n) {
-    return n.toLocaleString('es-CL', { maximumFractionDigits: 2 });
+    return window.wsCantidad.formatear(n, 2);
   }
 
   function actualizarStock(fila) {
@@ -272,7 +273,7 @@
     }
 
     const stock = parseFloat(stockAttr);
-    const kg = kgInput ? parseFloat(String(kgInput.value).replace(',', '.')) : NaN;
+    const kg = kgInput ? window.wsCantidad.leer(kgInput.value) : NaN;
 
     if (stock <= 0) {
       info.textContent = 'Sin stock disponible.';

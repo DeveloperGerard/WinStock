@@ -43,6 +43,7 @@ class InsumoForm(forms.ModelForm):
     def __init__(self, *args, usuario=None, **kwargs):
         self.usuario = usuario
         super().__init__(*args, **kwargs)
+        self.fields["categoria"].empty_label = "Seleccione una categoría"
         categoria = self._categoria_actual()
         if categoria is not None:
             permitidas = set(categoria.obtener_unidades_permitidas())

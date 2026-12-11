@@ -18,7 +18,7 @@
     </div>
     {% if not offline_snapshot and permisos_inventario.lotes.agregar %}
     <div class="ws-encabezado__acciones">
-      <a class="btn btn-outline-ws ws-btn" href="{% url 'ganado:crear_lote' %}" data-solo-online>
+      <a class="btn btn-ws ws-btn" href="{% url 'ganado:crear_lote' %}" data-solo-online>
         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nuevo lote
       </a>
     </div>
@@ -26,7 +26,7 @@
   </div>
 
   {% if offline_snapshot %}
-    <p class="ws-aviso">Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
+    <p class="ws-aviso ws-aviso--offline"><i class="bi bi-wifi-off" aria-hidden="true"></i>Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
   {% else %}
     <!-- Filtros -->
     <form method="get" class="ws-filtros" role="search" data-solo-online>
@@ -74,7 +74,7 @@
                 <span class="ws-principal ws-suave">(sin nombre)</span>
               {% endif %}
             </td>
-            <td data-label="Cantidad de animales"><strong>{{ lote.cantidad }}</strong></td>
+            <td data-label="Cantidad de animales"><strong>{{ lote.cantidad|floatformat:"-2g" }}</strong></td>
             <td data-label="Estado">
               {% if lote.activo %}
                 <span class="ws-estado">Activo</span>
@@ -93,7 +93,7 @@
                   <form method="post" action="{% url 'ganado:cambiar_estado_lote' lote.uuid %}" data-solo-online
                         {% if lote.activo %}onsubmit="return confirm('¿Confirma que desea deshabilitar este lote?');"{% endif %}>
                     {% csrf_token %}
-                    <button class="btn btn-outline-secondary ws-btn" type="submit" data-solo-online>
+                    <button class="btn {% if lote.activo %}btn-outline-peligro{% else %}btn-outline-ws{% endif %} ws-btn" type="submit" data-solo-online>
                       {% if lote.activo %}Deshabilitar{% else %}Habilitar{% endif %}
                     </button>
                   </form>

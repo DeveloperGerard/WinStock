@@ -49,7 +49,7 @@ class DetalleRacionForm(forms.Form):
         min_value=0.01,
         max_digits=10,
         decimal_places=2,
-        widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01", "placeholder": "0,00"}),
+        widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01", "placeholder": "0"}),
     )
     alimento = forms.ModelChoiceField(
     queryset=Alimento.objects.filter(estado=True).order_by("nombre"),

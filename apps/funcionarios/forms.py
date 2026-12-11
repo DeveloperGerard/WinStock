@@ -128,6 +128,8 @@ class CrearFuncionarioForm(InventariosMixin, RegistroForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["rol"].empty_label = "Seleccione un rol"
+        self.fields["rol"].required = True  # todo funcionario debe tener rol
         self._agregar_campo_inventarios()
 
 
@@ -149,4 +151,6 @@ class EditarFuncionarioForm(InventariosMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["rut"].disabled = True
+        self.fields["rol"].empty_label = "Seleccione un rol"
+        self.fields["rol"].required = True  # todo funcionario debe tener rol
         self._agregar_campo_inventarios()

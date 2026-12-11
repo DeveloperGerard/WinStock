@@ -40,7 +40,7 @@
                value="{{ form.cantidad.value|default_if_none:'' }}"
                min="1"
                inputmode="numeric"
-               placeholder="3"
+               placeholder="Ej.: 25"
                required>
         {% for error in form.cantidad.errors %}<small class="ws-campo__error"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</small>{% endfor %}
       </div>
@@ -67,7 +67,7 @@
     {% endif %}
 
     <div class="ws-form-pie">
-      <a class="btn btn-outline-secondary ws-btn" href="{% url 'ganado:lotes' %}">Cancelar</a>
+      <a class="btn btn-cancelar ws-btn" href="{% url 'ganado:lotes' %}">Cancelar</a>
       <button class="btn btn-ws ws-btn" type="submit" data-solo-online>Guardar lote</button>
     </div>
   </form>
@@ -80,7 +80,7 @@
       <form method="post" action="{% url 'ganado:cambiar_estado_lote' lote.uuid %}" data-solo-online
             onsubmit="return confirm('¿Confirma que desea deshabilitar este lote?');">
         {% csrf_token %}
-        <button class="btn btn-outline-secondary ws-btn" type="submit" data-solo-online>Deshabilitar lote</button>
+        <button class="btn btn-outline-peligro ws-btn" type="submit" data-solo-online>Deshabilitar lote</button>
       </form>
     {% else %}
       <h2 class="ws-seccion">Habilitar lote</h2>
@@ -93,7 +93,7 @@
 
     {% if not lote.racion_diaria_set.exists %}
       <p class="ws-campo__ayuda mt-3 mb-2">El lote no tiene raciones registradas, por lo que también puede eliminarse de forma definitiva.</p>
-      <a class="btn btn-outline-secondary ws-btn" href="{% url 'ganado:eliminar_lote' lote.uuid %}" data-solo-online>Eliminar lote</a>
+      <a class="btn btn-outline-peligro ws-btn" href="{% url 'ganado:eliminar_lote' lote.uuid %}" data-solo-online>Eliminar lote</a>
     {% endif %}
   </div>
   {% endif %}

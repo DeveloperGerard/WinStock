@@ -17,7 +17,7 @@
     </div>
     {% if not offline_snapshot %}
     <div class="ws-encabezado__acciones">
-      <a class="btn btn-outline-ws ws-btn" href="{% url 'funcionarios:crearFuncionario' %}" data-solo-online>
+      <a class="btn btn-ws ws-btn" href="{% url 'funcionarios:crearFuncionario' %}" data-solo-online>
         <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Crear funcionario
       </a>
     </div>
@@ -25,7 +25,7 @@
   </div>
 
   {% if offline_snapshot %}
-    <p class="ws-aviso">Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
+    <p class="ws-aviso ws-aviso--offline"><i class="bi bi-wifi-off" aria-hidden="true"></i>Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
   {% else %}
     <p class="ws-ayuda">
       <i class="bi bi-info-circle me-1" aria-hidden="true"></i>

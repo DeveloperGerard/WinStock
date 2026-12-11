@@ -5,6 +5,7 @@ from django.contrib import messages
 
 from apps.inventarios.acceso import inventario_permiso, inventario_requerido
 from apps.inventarios.stock_alerts import notificar_deshabilitacion
+from apps.inventarios.formato import cantidad as fmt_cantidad
 from .forms import AlimentoForm, SumarStockForm
 from .models import Alimento, Movimientos_alimentos
 
@@ -21,7 +22,8 @@ def crearalimentos(request):
     else:
         form = None if offline_snapshot else AlimentoForm()
 
-    alimentos = Alimento.objects.order_by("nombre")
+    # Primero los activos y después los deshabilitados, cada grupo por nombre.
+    alimentos = Alimento.objects.order_by("-estado", "nombre")
     return render(
         request,
         "alimentos/agregar_alimentos.html",
@@ -36,7 +38,25 @@ def crearalimentos(request):
 @inventario_requerido("alimentos")
 def Editaralimentos(request):
     alimentos = Alimento.objects.order_by("nombre")
-    return render(request, "alimentos/editar_alimentos.html", {"alimentos": alimentos})
+    # Se muestran en dos grupos: primero los activos y después los deshabilitados.
+    grupos = [
+        {
+            "titulo": "Alimentos activos",
+            "descripcion": "Disponibles para registrar raciones e ingresos.",
+            "alimentos": [a for a in alimentos if a.estado],
+            "vacio": "No hay alimentos activos.",
+        },
+        {
+            "titulo": "Alimentos deshabilitados",
+            "descripcion": "No aparecen en el stock ni en las raciones. Puede habilitarlos nuevamente.",
+            "alimentos": [a for a in alimentos if not a.estado],
+            "vacio": "No hay alimentos deshabilitados.",
+        },
+    ]
+    return render(request, "alimentos/editar_alimentos.html", {
+        "alimentos": alimentos,
+        "grupos": grupos,
+    })
 
 
 @inventario_permiso("alimentos", "eliminar")
@@ -113,7 +133,7 @@ def sumar_stock(request, alimento_id):
                 usuario=request.user,
                 motivo=form.cleaned_data["motivo"],
             )
-        messages.success(request, f"Se sumaron {cantidad} kg a {alimento.nombre}.")
+        messages.success(request, f"Se sumaron {fmt_cantidad(cantidad)} kg a {alimento.nombre}.")
         return redirect("alimentos:quedastock")
 
     return render(request, "alimentos/sumar_stock.html", {

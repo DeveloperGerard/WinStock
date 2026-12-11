@@ -77,7 +77,7 @@ class ReportesExcelTests(SimpleTestCase):
         response = exportar_excel([alimento], [])
         workbook = load_workbook(BytesIO(response.content), data_only=True)
 
-        self.assertEqual(workbook["Alimentos"]["B1"].value, "Stock registrado (kg)")
+        self.assertEqual(workbook["Alimentos"]["B1"].value, "Stock actual (kg)")
         self.assertEqual(workbook["Alimentos"]["B2"].value, Decimal("25.00"))
 
 

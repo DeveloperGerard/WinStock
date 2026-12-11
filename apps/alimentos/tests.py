@@ -53,7 +53,7 @@ class AlimentosViewsTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "inicio.html")
-        self.assertContains(response, "Resumen de la gestión")
+        self.assertContains(response, "Bienvenido")
 
     def test_inicio_offline_snapshot_is_read_only(self):
         response = self.client.get("/", {"offline_snapshot": "1"})

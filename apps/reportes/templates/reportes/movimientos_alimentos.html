@@ -6,6 +6,9 @@
 {% block content %}
 <div class="ws-pagina">
 
+  {% include "reportes/_tabs.html" with tab="movimientos_alimentos" %}
+
+
   <!-- Encabezado -->
   <div class="ws-encabezado">
     <div>
@@ -21,8 +24,6 @@
       </a>
     </div>
   </div>
-
-  {% include "reportes/_tabs.html" with tab="movimientos_alimentos" %}
 
   <!-- Filtros -->
   <form method="get" class="ws-filtros ws-tarjeta" role="search" data-solo-online>
@@ -73,9 +74,9 @@
           {% for r in resumen %}
             <tr>
               <td><span class="ws-principal">{{ r.alimento__nombre }}</span></td>
-              <td class="ws-num" data-label="Ingresos">+{{ r.entradas|floatformat:"-2" }} <span class="ws-suave">kg</span></td>
-              <td class="ws-num" data-label="Salidas">{{ r.salidas|floatformat:"-2" }} <span class="ws-suave">kg</span></td>
-              <td class="ws-num" data-label="Saldo neto"><strong>{{ r.neto|floatformat:"-2" }}</strong> <span class="ws-suave">kg</span></td>
+              <td class="ws-num" data-label="Ingresos">{% if r.entradas %}+{{ r.entradas|floatformat:"-2g" }}{% else %}0{% endif %} <span class="ws-suave">kg</span></td>
+              <td class="ws-num" data-label="Salidas">{% if r.salidas %}−{{ r.salidas|stringformat:"s"|cut:"-"|floatformat:"-2g" }}{% else %}0{% endif %} <span class="ws-suave">kg</span></td>
+              <td class="ws-num" data-label="Saldo neto"><strong>{% if r.neto < 0 %}−{{ r.neto|stringformat:"s"|cut:"-"|floatformat:"-2g" }}{% else %}{{ r.neto|floatformat:"-2g" }}{% endif %}</strong> <span class="ws-suave">kg</span></td>
             </tr>
           {% empty %}
             <tr class="ws-vacio"><td colspan="4">No hay movimientos en este período.</td></tr>
@@ -91,21 +92,22 @@
     <div class="ws-tarjeta ws-tabla-contenedor">
       <table class="ws-tabla">
         <thead>
-          <tr><th scope="col">Fecha</th><th scope="col">Alimento</th><th scope="col" class="ws-num">Cantidad</th><th scope="col">Motivo</th><th scope="col">Usuario</th></tr>
+          <tr><th scope="col">Fecha</th><th scope="col">Alimento</th><th scope="col">Tipo</th><th scope="col" class="ws-num">Cantidad</th><th scope="col">Motivo</th><th scope="col">Usuario</th></tr>
         </thead>
         <tbody>
           {% for m in page_obj %}
             <tr>
               <td class="ws-nowrap" data-label="Fecha">{{ m.fecha_movimiento|date:"d/m/Y H:i" }}</td>
               <td data-label="Alimento"><strong>{{ m.alimento.nombre }}</strong></td>
-              <td class="ws-num" data-label="Cantidad">
-                <strong>{% if m.cantidad > 0 %}+{% endif %}{{ m.cantidad|floatformat:"-2" }}</strong> <span class="ws-suave">kg</span>
+              <td class="ws-nowrap" data-label="Tipo">{% if m.cantidad > 0 %}<span class="ws-tipo-mov ws-tipo-mov--ingreso"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>Ingreso</span>{% else %}<span class="ws-tipo-mov ws-tipo-mov--uso"><i class="bi bi-box-arrow-up" aria-hidden="true"></i>Salida</span>{% endif %}</td>
+              <td class="ws-num ws-nowrap" data-label="Cantidad">
+                <strong>{% if m.cantidad < 0 %}{{ m.cantidad|stringformat:"s"|cut:"-"|floatformat:"-2g" }}{% else %}{{ m.cantidad|floatformat:"-2g" }}{% endif %}</strong> <span class="ws-suave">kg</span>
               </td>
               <td data-label="Motivo">{{ m.motivo|default:"—" }}</td>
               <td data-label="Usuario">{{ m.usuario.first_name }} {{ m.usuario.last_name }}</td>
             </tr>
           {% empty %}
-            <tr class="ws-vacio"><td colspan="5">No hay movimientos para la búsqueda realizada.</td></tr>
+            <tr class="ws-vacio"><td colspan="6">No hay movimientos para la búsqueda realizada.</td></tr>
           {% endfor %}
         </tbody>
       </table>

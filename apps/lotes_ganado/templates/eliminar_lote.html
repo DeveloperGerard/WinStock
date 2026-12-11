@@ -12,7 +12,7 @@
 
   <div class="ws-tarjeta ws-tarjeta--form">
     <p class="ws-confirmar__pregunta">
-      ¿Confirma que desea eliminar el lote <strong>{{ lote.nombre|default:"(sin nombre)" }}</strong>, con {{ lote.cantidad }} animales?
+      ¿Confirma que desea eliminar el lote <strong>{{ lote.nombre|default:"(sin nombre)" }}</strong>, con {{ lote.cantidad|floatformat:"-2g" }} animales?
     </p>
     <p class="ws-aviso ws-aviso--alerta">
       <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>

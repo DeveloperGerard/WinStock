@@ -8,7 +8,7 @@ from .models import Alimento, Movimientos_alimentos
 
 class SumarStockForm(forms.Form):
     cantidad = forms.DecimalField(
-        label="Cantidad a sumar (kg)",
+        label="Cantidad a sumar",
         min_value=Decimal("0.01"),
         max_digits=10,
         decimal_places=2,
@@ -20,7 +20,7 @@ class SumarStockForm(forms.Form):
             "class": "form-control",
             "min": "0.01",
             "step": "0.01",
-            "placeholder": "Ej: 25.00",
+            "placeholder": "0",
         }),
     )
     motivo = forms.CharField(
@@ -63,6 +63,9 @@ class AlimentoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.es_edicion = self.instance.pk is not None
         self.stock_original = self.instance.stock if self.es_edicion else None
+        if not self.es_edicion:
+            # Valor inicial "0" en vez de "0.00" (el modelo lo guarda igual como 0,00).
+            self.initial.setdefault("stock_minimo", 0)
 
     def clean_stock(self):
         stock = self.cleaned_data["stock"]

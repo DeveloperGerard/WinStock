@@ -13,7 +13,7 @@
       <p class="ws-subtitulo">Registro de usos e ingresos de insumos, con fecha y responsable. {{ page_obj.paginator.count }} registro{{ page_obj.paginator.count|pluralize }}.</p>
     </div>
     <div class="ws-encabezado__acciones">
-      <a class="btn btn-outline-ws ws-btn" href="{% url 'insumos:lista' %}">
+      <a class="btn btn-outline-secondary ws-btn" href="{% url 'insumos:lista' %}">
         <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a insumos
       </a>
     </div>
@@ -58,8 +58,10 @@
         <tr>
           <th scope="col">Fecha</th>
           <th scope="col">Insumo</th>
-          <th scope="col">Movimiento</th>
-          <th scope="col" class="ws-num">Stock resultante</th>
+          <th scope="col">Tipo</th>
+          <th scope="col" class="ws-num">Cantidad</th>
+          <th scope="col" class="ws-num">Stock anterior</th>
+          <th scope="col" class="ws-num">Stock final</th>
           <th scope="col">Responsable</th>
           <th scope="col">Motivo</th>
         </tr>
@@ -75,14 +77,13 @@
               <strong>{{ m.insumo_nombre }}</strong>
               {% if not m.insumo_id %}<span class="ws-suave">(eliminado)</span>{% endif %}
             </td>
-            <td class="ws-nowrap" data-label="Movimiento">
-              {% if m.tipo == "uso" %}Uso <strong>−{{ m.cantidad }}</strong>{% else %}Ingreso <strong>+{{ m.cantidad }}</strong>{% endif %}
+            <td class="ws-nowrap" data-label="Tipo"><span class="ws-tipo-mov ws-tipo-mov--{% if m.tipo == "uso" %}uso{% else %}ingreso{% endif %}"><i class="bi {% if m.tipo == "uso" %}bi-box-arrow-up{% else %}bi-box-arrow-in-down{% endif %}" aria-hidden="true"></i>{{ m.get_tipo_display }}</span></td>
+            <td class="ws-num ws-nowrap" data-label="Cantidad">
+              <span class="fw-semibold">{{ m.cantidad|floatformat:"-2g" }}</span>
               <span class="ws-suave">{{ m.unidad }}</span>
             </td>
-            <td class="ws-num" data-label="Stock resultante">
-              <span class="ws-suave">{{ m.stock_anterior }} <i class="bi bi-arrow-right mx-1" aria-hidden="true"></i></span>
-              <strong>{{ m.stock_resultante }}</strong>
-            </td>
+            <td class="ws-num ws-nowrap ws-suave" data-label="Stock anterior">{{ m.stock_anterior|floatformat:"-2g" }}</td>
+            <td class="ws-num ws-nowrap" data-label="Stock final"><strong>{{ m.stock_resultante|floatformat:"-2g" }}</strong></td>
             <td class="ws-nowrap" data-label="Responsable">{{ m.responsable.get_full_name|default:m.responsable.get_username }}</td>
             <td class="ws-detalle-largo" data-label="Motivo" title="{{ m.motivo }}">
               {% if m.motivo %}{{ m.motivo }}{% else %}<span class="ws-suave">—</span>{% endif %}
@@ -90,7 +91,7 @@
           </tr>
         {% empty %}
           <tr class="ws-vacio">
-            <td colspan="6">
+            <td colspan="8">
               {% if filtros_activos %}
                 No hay movimientos para la búsqueda realizada.
               {% else %}

@@ -15,11 +15,15 @@
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="ws-campo__error mb-3">{{ form.non_field_errors }}</div>{% endif %}
     {% for field in form %}
-      {% include "ws/_campo.html" with campo=field %}
+      {% if field.name == "cantidad" %}
+        {% include "ws/_campo.html" with campo=field unidad="kg" %}
+      {% else %}
+        {% include "ws/_campo.html" with campo=field %}
+      {% endif %}
     {% endfor %}
 
     <div class="ws-form-pie">
-      <a class="btn btn-outline-secondary ws-btn" href="{% url 'alimentos:quedastock' %}">Cancelar</a>
+      <a class="btn btn-cancelar ws-btn" href="{% url 'alimentos:quedastock' %}">Cancelar</a>
       <button class="btn btn-ws ws-btn" type="submit" data-solo-online>Confirmar ingreso</button>
     </div>
   </form>

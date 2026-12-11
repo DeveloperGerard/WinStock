@@ -12,7 +12,7 @@
       <p class="ws-subtitulo">Todas las raciones registradas, con los alimentos utilizados en cada una.</p>
     </div>
     <div class="ws-encabezado__acciones">
-      <a href="{% url 'raciones:raciones' %}" class="btn btn-outline-ws ws-btn" data-solo-online>
+      <a href="{% url 'raciones:raciones' %}" class="btn btn-outline-secondary ws-btn" data-solo-online>
         <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a raciones
       </a>
     </div>
@@ -51,12 +51,12 @@
             <td data-label="Lote">{{ racion.lote_id.nombre }}</td>
             <td data-label="Alimentos utilizados">
               {% for d in racion.detalle_racion_set.all %}
-                {{ d.alimento_id.nombre }}: <strong>{{ d.kg|floatformat:"-2" }} kg</strong>{% if not forloop.last %}<br>{% endif %}
+                {{ d.alimento_id.nombre }}: <strong>{{ d.kg|floatformat:"-2g" }} kg</strong>{% if not forloop.last %}<br>{% endif %}
               {% empty %}
                 <span class="ws-suave">—</span>
               {% endfor %}
             </td>
-            <td class="ws-num" data-label="Total"><strong>{{ racion.total_kg|default:0|floatformat:"-2" }} kg</strong></td>
+            <td class="ws-num" data-label="Total"><strong>{{ racion.total_kg|default:0|floatformat:"-2g" }} kg</strong></td>
             <td data-label="Registrado por">{{ racion.usuario_id.first_name }} {{ racion.usuario_id.last_name }}</td>
           </tr>
         {% empty %}

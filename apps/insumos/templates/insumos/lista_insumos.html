@@ -24,7 +24,7 @@
         <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Historial de movimientos
       </a>
       {% if permisos_inventario.insumos.agregar %}
-        <a class="btn btn-outline-ws ws-btn" href="{% url 'insumos:crear' %}" data-solo-online>
+        <a class="btn btn-ws ws-btn" href="{% url 'insumos:crear' %}" data-solo-online>
           <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nuevo insumo
         </a>
       {% endif %}
@@ -33,7 +33,7 @@
   </div>
 
   {% if offline_snapshot %}
-    <p class="ws-aviso">Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
+    <p class="ws-aviso ws-aviso--offline"><i class="bi bi-wifi-off" aria-hidden="true"></i>Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
   {% else %}
     {% if permisos_inventario.insumos.modificar %}
     <p class="ws-ayuda">
@@ -86,7 +86,7 @@
               {% endif %}
             </td>
             <td class="ws-cantidad">
-              <span class="ws-cantidad__numero">{{ insumo.cantidad }}</span>
+              <span class="ws-cantidad__numero">{{ insumo.cantidad|floatformat:"-2g" }}</span>
               <span class="ws-cantidad__unidad">{{ insumo.get_unidad_display }}</span>
               {% if insumo.cantidad == 0 %}
                 <span class="ws-alerta"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Sin stock</span>
@@ -96,7 +96,7 @@
             </td>
             {% if not offline_snapshot and permisos_inventario.insumos.modificar %}
             <td class="ws-acciones">
-              <button type="button" class="btn btn-ws ws-btn"
+              <button type="button" class="btn btn-outline-ws ws-btn"
                       data-bs-toggle="modal" data-bs-target="#moverModal"
                       data-modo="sacar"
                       data-url="{% url 'insumos:usar' insumo.uuid %}"
@@ -105,9 +105,9 @@
                       data-unidad="{{ insumo.get_unidad_display }}"
                       data-solo-online
                       {% if insumo.cantidad == 0 %}disabled{% endif %}>
-                <i class="bi bi-dash-lg me-1" aria-hidden="true"></i>Registrar uso
+                <i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>Registrar uso
               </button>
-              <button type="button" class="btn btn-outline-ws ws-btn"
+              <button type="button" class="btn btn-ws ws-btn"
                       data-bs-toggle="modal" data-bs-target="#moverModal"
                       data-modo="sumar"
                       data-url="{% url 'insumos:sumar' insumo.uuid %}"
@@ -115,7 +115,7 @@
                       data-disponible="{{ insumo.cantidad|unlocalize }}"
                       data-unidad="{{ insumo.get_unidad_display }}"
                       data-solo-online>
-                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar ingreso
+                <i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Registrar ingreso
               </button>
             </td>
             {% endif %}
@@ -143,11 +143,11 @@
     <ul class="ws-inactivos__lista">
       {% for insumo in inactivos %}
         <li>
-          <span>{{ insumo.nombre }} <span class="ws-secundario">· {{ insumo.cantidad }} {{ insumo.get_unidad_display }}</span></span>
+          <span>{{ insumo.nombre }} <span class="ws-secundario">· {{ insumo.cantidad|floatformat:"-2g" }} {{ insumo.get_unidad_display }}</span></span>
           {% if not offline_snapshot and permisos_inventario.insumos.eliminar %}
             <form method="post" action="{% url 'insumos:cambiar_estado' insumo.uuid %}" data-solo-online>
               {% csrf_token %}
-              <button class="btn btn-outline-secondary ws-btn" type="submit" data-solo-online>Habilitar</button>
+              <button class="btn btn-outline-ws ws-btn" type="submit" data-solo-online>Habilitar</button>
             </form>
           {% endif %}
         </li>
@@ -190,7 +190,7 @@
         </div>
       </div>
       <div class="modal-footer ws-modal__pie">
-        <button type="button" class="btn btn-outline-secondary ws-btn" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-cancelar ws-btn" data-bs-dismiss="modal">Cancelar</button>
         <button type="submit" class="btn btn-ws ws-btn" id="mover-confirmar" data-solo-online>Confirmar</button>
       </div>
     </form>
@@ -238,7 +238,7 @@
     let unidadTexto = '';
 
     function actualizarResultado() {
-      const valor = parseInt(cantidad.value, 10);
+      const valor = window.wsCantidad.leer(cantidad.value);
       resultado.classList.remove('ws-modal__resultado--error');
       if (!valor || valor < 1) {
         resultado.textContent = '';
@@ -246,13 +246,13 @@
         return;
       }
       if (modo === 'sacar' && valor > hay) {
-        resultado.textContent = 'La cantidad supera el stock disponible (' + hay + ' ' + unidadTexto + ').';
+        resultado.textContent = 'La cantidad supera el stock disponible (' + window.wsCantidad.formatear(hay, 0) + ' ' + unidadTexto + ').';
         resultado.classList.add('ws-modal__resultado--error');
         confirmar.disabled = true;
         return;
       }
       const quedan = modo === 'sacar' ? hay - valor : hay + valor;
-      resultado.textContent = 'Stock resultante: ' + quedan + ' ' + unidadTexto + '.';
+      resultado.textContent = 'Stock resultante: ' + window.wsCantidad.formatear(quedan, 0) + ' ' + unidadTexto + '.';
       confirmar.disabled = false;
     }
 
@@ -267,7 +267,7 @@
       form.action = boton.dataset.url;
       titulo.textContent = t.titulo;
       nombre.textContent = boton.dataset.nombre;
-      disponible.textContent = hay + ' ' + unidadTexto;
+      disponible.textContent = window.wsCantidad.formatear(hay, 0) + ' ' + unidadTexto;
       unidad.textContent = unidadTexto;
       cantidadLabel.textContent = t.cantidad;
       motivoLabel.firstChild.textContent = t.motivo + ' ';

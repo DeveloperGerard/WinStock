@@ -5,3 +5,10 @@
     <li><a href="{% url 'reportes:movimientos_insumos' %}"{% if tab == 'movimientos_insumos' %} aria-current="page"{% endif %} data-solo-online>Movimientos de insumos</a></li>
   </ul>
 </nav>
+<script>
+  // En celular la fila de pestañas se desliza: deja visible la pestaña actual.
+  (function () {
+    const activa = document.querySelector('.ws-pestanas a[aria-current="page"]');
+    if (activa) activa.scrollIntoView({ block: 'nearest', inline: 'center' });
+  })();
+</script>

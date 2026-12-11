@@ -33,25 +33,56 @@
 
     <h2 class="ws-seccion" id="permisos-inventario-titulo">Permisos por inventario</h2>
     <p class="ws-campo__ayuda mb-3">Marque lo que el funcionario puede hacer en cada inventario. Los administradores acceden a todos los módulos sin necesidad de asignación.</p>
-    <div class="ws-fila" aria-labelledby="permisos-inventario-titulo" role="group">
+    <div class="ws-permisos" aria-labelledby="permisos-inventario-titulo" role="group">
       {% for configuracion in form.configuracion_inventarios %}
-        <div class="ws-campo">
-          <fieldset class="ws-grupo">
-            <legend>{{ configuracion.inventario.nombre }}</legend>
+        <div class="ws-permisos__fila" role="group" aria-labelledby="permiso-mod-{{ forloop.counter }}">
+          <div class="ws-permisos__cabecera">
+            <p class="ws-permisos__modulo" id="permiso-mod-{{ forloop.counter }}">{{ configuracion.inventario.nombre }}</p>
+            <button type="button" class="ws-permisos__todos" aria-pressed="false">
+              <i class="bi bi-check2-all" aria-hidden="true"></i>Todos
+            </button>
+          </div>
+          <div class="ws-permisos__opciones">
             {% for check in configuracion.campo %}
-              <div class="form-check">
+              <label class="ws-permiso" for="{{ check.id_for_label }}">
                 {{ check.tag }}
-                <label class="form-check-label" for="{{ check.id_for_label }}">{{ check.choice_label }}</label>
-              </div>
+                <span><i class="bi bi-check-lg" aria-hidden="true"></i>{{ check.choice_label }}</span>
+              </label>
             {% endfor %}
-            {% for error in configuracion.campo.errors %}<small class="ws-campo__error d-block mt-2">{{ error }}</small>{% endfor %}
-          </fieldset>
+          </div>
+          {% for error in configuracion.campo.errors %}<small class="ws-campo__error d-block mt-2">{{ error }}</small>{% endfor %}
         </div>
       {% endfor %}
     </div>
+    <script>
+      // Igual que en el servidor: cualquier permiso incluye la lectura.
+      // Marcar Agregar/Modificar/Eliminar marca Lectura; quitar Lectura quita todo.
+      // "Todos" marca los 4 permisos del módulo; si ya están todos, los quita.
+      document.querySelectorAll('.ws-permisos__fila').forEach((fila) => {
+        const casillas = [...fila.querySelectorAll('input[type="checkbox"]')];
+        const lectura = casillas.find((c) => c.value === 'leer');
+        const todos = fila.querySelector('.ws-permisos__todos');
+        const actualizarTodos = () => {
+          if (todos) todos.setAttribute('aria-pressed', String(casillas.every((c) => c.checked)));
+        };
+        casillas.forEach((c) => c.addEventListener('change', () => {
+          if (lectura && c === lectura && !c.checked) casillas.forEach((o) => { o.checked = false; });
+          else if (lectura && c !== lectura && c.checked) lectura.checked = true;
+          actualizarTodos();
+        }));
+        if (todos) {
+          todos.addEventListener('click', () => {
+            const marcar = !casillas.every((c) => c.checked);
+            casillas.forEach((c) => { c.checked = marcar; });
+            actualizarTodos();
+          });
+        }
+        actualizarTodos();
+      });
+    </script>
 
     <div class="ws-form-pie">
-      <a class="btn btn-outline-secondary ws-btn" href="{% url 'funcionarios:cuentas' %}">Cancelar</a>
+      <a class="btn btn-cancelar ws-btn" href="{% url 'funcionarios:cuentas' %}">Cancelar</a>
       <button class="btn btn-ws ws-btn" type="submit" data-solo-online>
         {% if modo == "editar" %}Guardar cambios{% else %}Registrar funcionario{% endif %}
       </button>
@@ -66,7 +97,7 @@
       <form method="post" action="{% url 'funcionarios:desabilitarFuncionario' uuid=form.instance.uuid %}" data-solo-online
             onsubmit="return confirm('¿Confirma que desea deshabilitar la cuenta de {{ form.instance.first_name|escapejs }} {{ form.instance.last_name|escapejs }}?');">
         {% csrf_token %}
-        <button type="submit" class="btn btn-outline-secondary ws-btn" data-solo-online>Deshabilitar cuenta</button>
+        <button type="submit" class="btn btn-outline-peligro ws-btn" data-solo-online>Deshabilitar cuenta</button>
       </form>
     {% else %}
       <h2 class="ws-seccion">Habilitar cuenta</h2>

@@ -25,7 +25,7 @@
     </div>
     {% if not offline_snapshot %}
     <div class="ws-encabezado__acciones">
-      <a class="btn btn-outline-ws ws-btn" href="{% url 'alimentos:quedastock' %}">
+      <a class="btn btn-outline-secondary ws-btn" href="{% url 'alimentos:quedastock' %}">
         <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a alimentos
       </a>
       {% if permisos_inventario.alimentos.modificar or permisos_inventario.alimentos.eliminar %}
@@ -38,12 +38,12 @@
   </div>
 
   {% if offline_snapshot %}
-    <p class="ws-aviso">Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
+    <p class="ws-aviso ws-aviso--offline"><i class="bi bi-wifi-off" aria-hidden="true"></i>Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
   {% endif %}
 
   <!-- Formulario -->
   {% if not offline_snapshot and permisos_inventario.alimentos.agregar %}
-  <form class="ws-tarjeta ws-tarjeta--form ws-pagina--angosta" method="post" id="alimento-form" novalidate data-solo-online>
+  <form class="ws-tarjeta ws-tarjeta--form ws-pagina--angosta ws-form--ancho" method="post" id="alimento-form" novalidate data-solo-online>
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="ws-campo__error mb-3">{{ form.non_field_errors }}</div>{% endif %}
 
@@ -58,7 +58,7 @@
     </div>
 
     <div class="ws-form-pie">
-      <a class="btn btn-outline-secondary ws-btn" href="{% url 'alimentos:quedastock' %}">Cancelar</a>
+      <a class="btn btn-cancelar ws-btn" href="{% url 'alimentos:quedastock' %}">Cancelar</a>
       <button class="btn btn-ws ws-btn" type="submit" data-solo-online>Guardar alimento</button>
     </div>
   </form>

@@ -17,73 +17,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <style>
-    :root {
-      --ws-green: #173D30;
-      --bs-body-font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      --bs-body-bg: #f5f6f2;
-      --bs-body-color: #1f2f28;
-    }
-    html, body { height: 100%; }
-    body {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100dvh;
-      padding: 1rem;
-      padding-top: calc(1rem + env(safe-area-inset-top, 0));
-      padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0));
-    }
-    .auth-card { width: 100%; max-width: 420px; --bs-card-bg: #fff; border-color: #e4e7e1; border-radius: .9rem; overflow: hidden; box-shadow: 0 8px 30px rgba(23, 61, 48, .08); }
-    .auth-head { background: var(--ws-green); color: #fff; padding: 1.5rem 1.75rem; }
-    .auth-head .brand { font-size: 1.6rem; font-weight: 700; line-height: 1; margin: 0; }
-    .btn-ws { --bs-btn-color: #fff; --bs-btn-bg: var(--ws-green); --bs-btn-border-color: var(--ws-green);
-      --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #0f2a21; --bs-btn-hover-border-color: #0f2a21;
-      --bs-btn-active-bg: #0f2a21; --bs-btn-active-border-color: #0f2a21; --bs-btn-focus-shadow-rgb: 23, 61, 48; }
-    .form-control, .form-select { background-color: #fff; border-color: #b9c2bb; }
-    .form-control:focus, .form-select:focus { background-color: #fff; border-color: var(--ws-green); box-shadow: 0 0 0 .2rem rgba(23, 61, 48, .15); }
-  </style>
-  <style>
-    #login-offline-notice {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      margin-bottom: 16px;
-      padding: 16px;
-      border: 1px solid #ead18a;
-      border-left: 5px solid #c58a16;
-      border-radius: 12px;
-      background: linear-gradient(110deg, #fff8df, #fffdf6);
-      color: #493d12;
-      box-shadow: 0 8px 24px #493d3010;
-    }
-    #login-offline-notice[hidden] { display: none !important; }
-    .login-offline-icon {
-      flex: 0 0 32px;
-      width: 32px;
-      height: 32px;
-      display: grid;
-      place-items: center;
-      border-radius: 10px;
-      background: #f5e8bd;
-      color: #80530a;
-      font-weight: 800;
-    }
-    .login-offline-copy { display: grid; gap: 3px; line-height: 1.45; }
-    .login-offline-copy span { color: #685a37; font-size: 12px; }
-    body.modo-offline [data-solo-online] {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-  </style>
+  <!-- Única hoja de estilos propia (incluye el inicio de sesión, sección 20) -->
+  <link rel="stylesheet" href="{% static 'winstock-ui.css' %}">
 </head>
-<body>
+<body class="auth-body">
   <main class="card auth-card">
     <header class="auth-head d-flex align-items-center gap-2">
       <p class="brand">WinStock</p>
     </header>
     <div id="login-offline-notice" role="status" aria-live="polite" hidden>
-      <span class="login-offline-icon" aria-hidden="true">!</span>
+      <span class="login-offline-icon" aria-hidden="true"><i class="bi bi-wifi-off"></i></span>
       <span class="login-offline-copy">
         <strong>Estás sin conexión</strong>
         <span>Para iniciar sesión necesitas internet. Vuelve a intentarlo cuando se restablezca la conexión.</span>
@@ -121,7 +64,7 @@
           </div>
           <i class="bi bi-phone fs-5 text-secondary" aria-hidden="true"></i>
         </div>
-        <button id="install-app" class="btn btn-outline-secondary btn-sm w-100 fw-semibold" type="button" data-solo-online>
+        <button id="install-app" class="btn btn-outline-secondary w-100 fw-semibold auth-instalar" type="button" data-solo-online>
           <i class="bi bi-download me-1"></i>Instalar app
         </button>
         <p class="small mt-2 mb-0 text-secondary" id="install-help" role="status" aria-live="polite" hidden></p>

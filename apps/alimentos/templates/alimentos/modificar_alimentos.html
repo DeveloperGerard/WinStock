@@ -26,7 +26,7 @@
     {% endfor %}
 
     <div class="ws-form-pie">
-      <a class="btn btn-outline-secondary ws-btn" href="{% url 'alimentos:editar_alimentos' %}">Cancelar</a>
+      <a class="btn btn-cancelar ws-btn" href="{% url 'alimentos:editar_alimentos' %}">Cancelar</a>
       <button class="btn btn-ws ws-btn" type="submit" data-solo-online>Guardar cambios</button>
     </div>
   </form>
@@ -39,7 +39,7 @@
       <form method="post" action="{% url 'alimentos:deshabilitar_alimentos' alimento.id %}" data-solo-online
             onsubmit="return confirm('¿Confirma que desea deshabilitar este alimento?');">
         {% csrf_token %}
-        <button class="btn btn-outline-secondary ws-btn" type="submit" data-solo-online>Deshabilitar alimento</button>
+        <button class="btn btn-outline-peligro ws-btn" type="submit" data-solo-online>Deshabilitar alimento</button>
       </form>
     {% else %}
       <h2 class="ws-seccion">Habilitar alimento</h2>

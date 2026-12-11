@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Stock de alimentos{% endblock %}
-{% block page_title %}Stock de alimentos{% endblock %}
+{% block title %}Alimentos{% endblock %}
+{% block page_title %}Alimentos{% endblock %}
 
 {% block extra_head %}
   {% if offline_snapshot %}
@@ -27,7 +27,7 @@
         </a>
       {% endif %}
       {% if permisos_inventario.alimentos.agregar %}
-        <a class="btn btn-outline-ws ws-btn" href="{% url 'alimentos:crearalimentos' %}" data-solo-online>
+        <a class="btn btn-ws ws-btn" href="{% url 'alimentos:crearalimentos' %}" data-solo-online>
           <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar alimento
         </a>
       {% endif %}
@@ -36,7 +36,7 @@
   </div>
 
   {% if offline_snapshot %}
-    <p class="ws-aviso">Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
+    <p class="ws-aviso ws-aviso--offline"><i class="bi bi-wifi-off" aria-hidden="true"></i>Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
   {% elif permisos_inventario.alimentos.modificar %}
     <p class="ws-ayuda">
       <i class="bi bi-info-circle me-1" aria-hidden="true"></i>

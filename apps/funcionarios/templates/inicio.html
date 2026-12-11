@@ -13,25 +13,28 @@
   <!-- Encabezado -->
   <div class="ws-encabezado">
     <div>
-      <h1 class="ws-titulo">Resumen de la gestión</h1>
-      <p class="ws-subtitulo">Seleccione el módulo con el que desea trabajar.</p>
+      <h1 class="ws-titulo">Bienvenido</h1>
+      <p class="ws-subtitulo">Elija el módulo con el que desea trabajar.</p>
     </div>
-    {% if puede_raciones and not offline_snapshot %}
-    <div class="ws-encabezado__acciones">
-      <a class="btn btn-ws ws-btn" href="{% url 'raciones:raciones' %}">
-        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar ración diaria
-      </a>
-    </div>
-    {% endif %}
   </div>
 
   {% if offline_snapshot %}
-    <p class="ws-aviso">Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
+    <p class="ws-aviso ws-aviso--offline"><i class="bi bi-wifi-off" aria-hidden="true"></i>Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
   {% endif %}
 
   <!-- Accesos a módulos -->
   {% if inventarios_permitidos %}
   <nav class="ws-modulos" aria-label="Módulos">
+    {% if "raciones" in inventarios_permitidos %}
+    <a class="ws-modulo" href="{% url 'raciones:raciones' %}">
+      <span class="ws-modulo__icono" aria-hidden="true"><i class="fa-solid fa-plate-wheat"></i></span>
+      <span class="ws-modulo__texto">
+        <span class="ws-modulo__nombre d-block">Raciones diarias</span>
+        <span class="ws-modulo__descripcion d-block">Registrar y consultar raciones</span>
+      </span>
+      <i class="bi bi-arrow-right ws-modulo__flecha" aria-hidden="true"></i>
+    </a>
+    {% endif %}
     {% if "alimentos" in inventarios_permitidos %}
     <a class="ws-modulo" href="{% url 'alimentos:quedastock' %}">
       <span class="ws-modulo__icono" aria-hidden="true"><i class="fa-solid fa-wheat-awn"></i></span>
@@ -62,16 +65,6 @@
       <i class="bi bi-arrow-right ws-modulo__flecha" aria-hidden="true"></i>
     </a>
     {% endif %}
-    {% if "raciones" in inventarios_permitidos %}
-    <a class="ws-modulo" href="{% url 'raciones:raciones' %}">
-      <span class="ws-modulo__icono" aria-hidden="true"><i class="fa-solid fa-plate-wheat"></i></span>
-      <span class="ws-modulo__texto">
-        <span class="ws-modulo__nombre d-block">Raciones diarias</span>
-        <span class="ws-modulo__descripcion d-block">Registrar y consultar raciones</span>
-      </span>
-      <i class="bi bi-arrow-right ws-modulo__flecha" aria-hidden="true"></i>
-    </a>
-    {% endif %}
     {% if "reportes" in inventarios_permitidos %}
     <a class="ws-modulo" href="{% url 'reportes:index' %}">
       <span class="ws-modulo__icono" aria-hidden="true"><i class="fa-solid fa-chart-bar"></i></span>
@@ -88,47 +81,6 @@
     <p class="fw-semibold mb-1">No tiene módulos asignados.</p>
     <p class="mb-0">Solicite acceso al administrador del sistema.</p>
   </div>
-  {% endif %}
-
-  <!-- Últimas raciones -->
-  {% if puede_raciones %}
-  <section class="ws-bloque" aria-labelledby="movimientos-heading">
-    <div class="ws-bloque__cabecera">
-      <h2 id="movimientos-heading" class="ws-seccion">Últimas raciones registradas</h2>
-      {% if not offline_snapshot %}
-      <a class="btn btn-outline-ws ws-btn" href="{% url 'raciones:historial' %}">
-        <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Historial de raciones
-      </a>
-      {% endif %}
-    </div>
-
-    <div class="ws-tarjeta">
-      <table class="ws-tabla">
-        <thead>
-          <tr>
-            <th scope="col">Lote</th>
-            <th scope="col">Fecha</th>
-            <th scope="col">Turno</th>
-            <th scope="col">Registrado por</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for racion in ultimas_raciones %}
-            <tr>
-              <td><span class="ws-principal">{{ racion.lote_id.nombre }}</span></td>
-              <td class="ws-nowrap" data-label="Fecha">{{ racion.fecha|date:"d/m/Y" }}</td>
-              <td data-label="Turno">{{ racion.turno }}</td>
-              <td data-label="Registrado por">{{ racion.usuario_id.first_name }} {{ racion.usuario_id.last_name }}</td>
-            </tr>
-          {% empty %}
-            <tr class="ws-vacio">
-              <td colspan="4">No hay raciones registradas. Cuando se registre la primera, aparecerá aquí.</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
   {% endif %}
 
 </div>

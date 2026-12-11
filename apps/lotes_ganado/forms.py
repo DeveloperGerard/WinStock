@@ -6,11 +6,18 @@ class LoteForm(forms.ModelForm):
     class Meta:
         model = Lote
         fields = ('nombre', 'cantidad', 'activo')
-        widget = {
+        widgets = {
             'cantidad': forms.NumberInput(attrs={
-                'placeholder': 3
+                'placeholder': 'Ej.: 25'
             })
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Lote nuevo: el campo parte vacío para que se vea el ejemplo, en vez
+        # del 1 que trae el modelo por defecto. Al editar se muestra el valor real.
+        if not self.instance.pk and not self.is_bound:
+            self.initial['cantidad'] = None
 
     def clean_cantidad(self):
         cantidad = self.cleaned_data['cantidad']

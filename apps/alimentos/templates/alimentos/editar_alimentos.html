@@ -13,70 +13,80 @@
       <p class="ws-subtitulo">Presione <strong>Modificar</strong> para cambiar los datos de un alimento, deshabilitarlo o habilitarlo nuevamente.</p>
     </div>
     <div class="ws-encabezado__acciones">
-      <a class="btn btn-outline-ws ws-btn" href="{% url 'alimentos:quedastock' %}">
+      <a class="btn btn-outline-secondary ws-btn" href="{% url 'alimentos:quedastock' %}">
         <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a alimentos
       </a>
       {% if permisos_inventario.alimentos.agregar %}
-        <a class="btn btn-outline-ws ws-btn" href="{% url 'alimentos:crearalimentos' %}" data-solo-online>
+        <a class="btn btn-ws ws-btn" href="{% url 'alimentos:crearalimentos' %}" data-solo-online>
           <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar alimento
         </a>
       {% endif %}
     </div>
   </div>
 
-  <!-- Listado -->
-  <div class="ws-tarjeta">
-    <table class="ws-tabla">
-      <thead>
-        <tr>
-          <th scope="col">Nombre</th>
-          <th scope="col">Stock actual</th>
-          <th scope="col">Estado</th>
-          <th scope="col"><span class="visually-hidden">Acciones</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for alimento in alimentos %}
-        <tr{% if not alimento.estado %} class="ws-inactivo"{% endif %}>
-          <td><span class="ws-principal">{{ alimento.nombre }}</span></td>
-          <td class="ws-nowrap" data-label="Stock actual">{{ alimento.stock|floatformat:"-2g" }} <span class="ws-suave">kg</span></td>
-          <td data-label="Estado">
-            {% if alimento.estado %}
-              <span class="ws-estado">Activo</span>
-            {% else %}
-              <span class="ws-estado ws-estado--inactivo">Deshabilitado</span>
-            {% endif %}
-          </td>
-          <td class="ws-acciones">
-            {% if permisos_inventario.alimentos.modificar %}
-              <a class="btn btn-outline-ws ws-btn" href="{% url 'alimentos:modificar_alimentos' alimento.id %}" data-solo-online>
-                <i class="bi bi-pencil me-1" aria-hidden="true"></i>Modificar
-              </a>
-            {% elif permisos_inventario.alimentos.eliminar %}
-              {# Sin permiso para modificar no hay página de edición: la opción se conserva aquí. #}
+  <!-- Listado agrupado: activos y deshabilitados -->
+  {% for grupo in grupos %}
+  <section class="ws-bloque" aria-labelledby="grupo-{{ forloop.counter }}">
+    <div class="ws-bloque__cabecera">
+      <div>
+        <h2 id="grupo-{{ forloop.counter }}" class="ws-seccion">{{ grupo.titulo }} <span class="ws-suave fw-normal">({{ grupo.alimentos|length }})</span></h2>
+        <p>{{ grupo.descripcion }}</p>
+      </div>
+    </div>
+    <div class="ws-tarjeta">
+      <table class="ws-tabla ws-tabla--grupo">
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Stock actual</th>
+            <th scope="col">Estado</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for alimento in grupo.alimentos %}
+          <tr{% if not alimento.estado %} class="ws-inactivo"{% endif %}>
+            <td><span class="ws-principal">{{ alimento.nombre }}</span></td>
+            <td class="ws-nowrap" data-label="Stock actual">{{ alimento.stock|floatformat:"-2g" }} <span class="ws-suave">kg</span></td>
+            <td data-label="Estado">
               {% if alimento.estado %}
-                <form method="post" action="{% url 'alimentos:deshabilitar_alimentos' alimento.id %}" data-solo-online
-                      onsubmit="return confirm('¿Confirma que desea deshabilitar el alimento {{ alimento.nombre|escapejs }}?');">
-                  {% csrf_token %}
-                  <button class="btn btn-outline-secondary ws-btn" type="submit" data-solo-online>Deshabilitar</button>
-                </form>
+                <span class="ws-estado">Activo</span>
               {% else %}
-                <form method="post" action="{% url 'alimentos:habilitar_alimentos' alimento.id %}" data-solo-online>
-                  {% csrf_token %}
-                  <button class="btn btn-outline-ws ws-btn" type="submit" data-solo-online>Habilitar</button>
-                </form>
+                <span class="ws-estado ws-estado--inactivo">Deshabilitado</span>
               {% endif %}
-            {% endif %}
-          </td>
-        </tr>
-        {% empty %}
-        <tr class="ws-vacio">
-          <td colspan="4">No hay alimentos registrados.</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+            </td>
+            <td class="ws-acciones">
+              {% if permisos_inventario.alimentos.modificar %}
+                <a class="btn btn-outline-ws ws-btn" href="{% url 'alimentos:modificar_alimentos' alimento.id %}" data-solo-online>
+                  <i class="bi bi-pencil me-1" aria-hidden="true"></i>Modificar
+                </a>
+              {% elif permisos_inventario.alimentos.eliminar %}
+                {# Sin permiso para modificar no hay página de edición: la opción se conserva aquí. #}
+                {% if alimento.estado %}
+                  <form method="post" action="{% url 'alimentos:deshabilitar_alimentos' alimento.id %}" data-solo-online
+                        onsubmit="return confirm('¿Confirma que desea deshabilitar el alimento {{ alimento.nombre|escapejs }}?');">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-peligro ws-btn" type="submit" data-solo-online>Deshabilitar</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{% url 'alimentos:habilitar_alimentos' alimento.id %}" data-solo-online>
+                    {% csrf_token %}
+                    <button class="btn btn-outline-ws ws-btn" type="submit" data-solo-online>Habilitar</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr class="ws-vacio">
+            <td colspan="4">{{ grupo.vacio }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
 
 </div>
 {% endblock %}

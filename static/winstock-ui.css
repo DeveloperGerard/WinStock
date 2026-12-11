@@ -5,8 +5,238 @@
  * experiencia en tecnología: letra grande, botones amplios (48 px o más),
  * pocos colores (verde de la aplicación, grises y rojo solo para alertas).
  *
- * Se carga en templates/base.html, después de Bootstrap y de base.css.
+ * Única hoja de estilos propia. Se carga en templates/base.html, después de Bootstrap.
  */
+
+/* ==========================================================================
+   0. Estructura de la aplicación (antes en base.css y en base.html)
+   ========================================================================== */
+
+:root {
+    --ws-green: #173D30;
+    --ws-green-hover: #21534264;
+    --ws-green-active: #2a6a55;
+    --ws-bg: #f5f6f2;
+    --ws-sidebar-w: 260px;
+    --bs-body-font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --bs-body-bg: var(--ws-bg);
+    --bs-body-color: #1f2f28;
+    --bs-link-color: var(--ws-green);
+    --bs-link-hover-color: #0f2a21;
+}
+
+/* ---------- Estructura general ---------- */
+.app {
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.app-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-content {
+    flex: 1 1 auto;
+}
+
+/* ---------- Barra lateral ---------- */
+.sidebar-inner {
+    background: var(--ws-green);
+    color: #fff;
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.sidebar-brand {
+    padding: 1.5rem 1.5rem 1rem;
+}
+
+.sidebar-brand .name {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0;
+}
+
+.sidebar-brand small {
+    display: block;
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    opacity: .75;
+    margin-top: .25rem;
+}
+
+.sidebar-nav {
+    padding: .5rem .75rem;
+    gap: .25rem;
+    overflow-y: auto;
+    flex: 1 1 auto;
+}
+
+.sidebar-nav .nav-link {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    color: rgba(255, 255, 255, .85);
+    padding: .7rem 1rem;
+    border-radius: .6rem;
+    font-weight: 500;
+}
+
+.sidebar-nav .nav-link i {
+    font-size: 1.1rem;
+    opacity: .9;
+}
+
+.sidebar-nav .nav-link:hover,
+.sidebar-nav .nav-link:focus-visible {
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+}
+
+.sidebar-nav .nav-link.active {
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+}
+
+/* Escritorio: barra fija a la izquierda */
+@media (min-width: 992px) {
+    .sidebar-wrap {
+        width: var(--ws-sidebar-w);
+        flex: 0 0 var(--ws-sidebar-w);
+    }
+
+    .sidebar-wrap .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100dvh;
+    }
+}
+
+/* Móvil / tablet: menú deslizable (offcanvas) */
+@media (max-width: 991.98px) {
+    .sidebar {
+        --bs-offcanvas-width: min(82vw, 300px);
+        border: 0;
+        background: transparent;
+    }
+}
+
+/* ---------- Barra superior ---------- */
+.topbar {
+    background: #fff;
+    border-bottom: 1px solid #e4e7e1;
+    min-height: 64px;
+    padding: .5rem 1rem;
+    padding-top: calc(.5rem + env(safe-area-inset-top, 0));
+    z-index: 1020;
+}
+
+@media (min-width: 992px) {
+    .topbar {
+        padding-left: 1.75rem;
+        padding-right: 1.75rem;
+    }
+}
+
+.topbar .page-title {
+    font-weight: 600;
+    font-size: 1rem;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---------- Botones y componentes ---------- */
+.btn-ws {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--ws-green);
+    --bs-btn-border-color: var(--ws-green);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #0f2a21;
+    --bs-btn-hover-border-color: #0f2a21;
+    --bs-btn-active-bg: #0f2a21;
+    --bs-btn-active-border-color: #0f2a21;
+    --bs-btn-focus-shadow-rgb: 23, 61, 48;
+}
+
+.btn-outline-ws {
+    --bs-btn-color: var(--ws-green);
+    --bs-btn-border-color: var(--ws-green);
+    --bs-btn-hover-bg: var(--ws-green);
+    --bs-btn-hover-border-color: var(--ws-green);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--ws-green);
+    --bs-btn-active-border-color: var(--ws-green);
+    --bs-btn-active-color: #fff;
+}
+
+.card {
+    border-color: #e4e7e1;
+    border-radius: .75rem;
+}
+
+.card { --bs-card-bg: #fff; }
+.table { --bs-table-bg: transparent; --bs-table-hover-bg: rgba(23, 61, 48, .04); }
+
+.table thead { --bs-table-bg: #f7f8f5; --bs-table-color: #5b6b63; }
+.table thead th {
+  font-size: .75rem; font-weight: 600;
+  letter-spacing: .04em; text-transform: uppercase;
+  border-bottom: 1px solid #e4e7e1;
+}
+.table > :not(caption) > * > * { padding: .9rem .75rem; }
+
+.app-content {
+    padding: 1.25rem 1rem 2rem;
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0));
+}
+
+@media (min-width: 768px) {
+    .app-content {
+        padding: 1.75rem 1.75rem 2.5rem;
+    }
+}
+
+/* Tarjetas de la barra lateral (alertas e instalación) y modo sin conexión */
+.pwa-install-card {
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: .9rem;
+  padding: .9rem;
+  color: #fff;
+}
+
+.pwa-install-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: .6rem;
+  background: rgba(255, 255, 255, .12);
+}
+
+.pwa-install-card .btn-light {
+  --bs-btn-color: #173D30;
+}
+
+body.modo-offline [data-solo-online] {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
 
 :root {
     --ws-texto: #1f2f28;
@@ -827,4 +1057,799 @@
     .ws-notif__pie { flex-direction: column-reverse; align-items: stretch; text-align: center; }
     .ws-notif__pie .ws-btn { width: 100%; }
     .ws-notif__item { gap: 10px; padding-left: 14px; }
+}
+
+/* ==========================================================================
+   14. Identidad visual WinStock
+   - Fondo gris para separar; todo lo que tiene texto va sobre blanco.
+   - Texto negro para leer cómodamente.
+   - Tarjetas y botones redondeados.
+   - Botones según su función:
+       confirmar / agregar / guardar  -> verde relleno   (.btn-ws)
+       cancelar                       -> rojo relleno    (.btn-cancelar)
+       volver                         -> gris con borde  (.btn-outline-secondary, .ws-volver)
+       otras acciones (editar, ver)   -> verde con borde (.btn-outline-ws)
+       deshabilitar / eliminar        -> rojo con borde  (.btn-outline-peligro)
+   ========================================================================== */
+
+:root {
+    --ws-bg: #eceeeb;
+    --bs-body-bg: var(--ws-bg);
+    --ws-texto: #111;
+    --bs-body-color: #111;
+    --ws-suave: #4a524e;
+    --ws-radio: 20px;
+    --ws-radio-sm: 14px;
+    --ws-sombra: 0 1px 2px rgba(17, 17, 17, .04), 0 4px 14px rgba(17, 17, 17, .04);
+}
+
+body,
+.app-content { background-color: var(--ws-bg); }
+
+.ws-pagina,
+.ws-titulo,
+.ws-seccion,
+.ws-principal,
+.ws-modulo__nombre,
+.ws-tabla td { color: var(--ws-texto); }
+
+/* ---------- Zonas con texto sobre blanco ---------- */
+
+.ws-encabezado,
+.ws-bloque,
+.ws-filtros:not(.ws-tarjeta .ws-filtros),
+.ws-paginacion,
+.ws-pagina--angosta {
+    background: #fff;
+    border: 1px solid var(--ws-borde);
+    border-radius: var(--ws-radio);
+    box-shadow: var(--ws-sombra);
+}
+
+.ws-encabezado { padding: 20px 24px; margin-bottom: 18px; align-items: center; }
+.ws-bloque { padding: 20px 24px 24px; }
+.ws-filtros:not(.ws-tarjeta .ws-filtros) { padding: 16px 20px; }
+.ws-paginacion { padding: 12px 16px; }
+
+/* Formularios: la página completa es una sola tarjeta blanca */
+.ws-pagina--angosta { padding: 24px 28px 28px; }
+.ws-pagina--angosta .ws-tarjeta--form {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
+}
+
+/* Título de sección suelto: se une a la tabla que tiene debajo */
+.ws-pagina > .ws-seccion {
+    background: #fff;
+    margin: 0;
+    padding: 16px 24px 12px;
+    border: 1px solid var(--ws-borde);
+    border-bottom: 0;
+    border-radius: var(--ws-radio) var(--ws-radio) 0 0;
+}
+.ws-pagina > .ws-seccion + .ws-tarjeta { border-top-left-radius: 0; border-top-right-radius: 0; }
+
+/* ---------- Tarjetas redondeadas ---------- */
+
+.ws-tarjeta,
+.ws-modulo,
+.ws-cifra,
+.ws-inactivos { border-radius: var(--ws-radio); box-shadow: var(--ws-sombra); }
+
+.ws-bloque .ws-tarjeta { border-radius: var(--ws-radio-sm); box-shadow: none; }
+
+.ws-ayuda,
+.ws-aviso,
+.alert,
+.ws-grupo,
+.ws-detalle { border-radius: var(--ws-radio-sm); }
+
+.ws-ayuda { border: 1px solid var(--ws-borde); border-left: 5px solid var(--ws-green); box-shadow: var(--ws-sombra); }
+
+.ws-modulo__icono { border-radius: 16px; }
+
+.modal-content { border-radius: var(--ws-radio); }
+
+/* Campos de formulario un poco más redondeados */
+.ws-campo :where(input:not([type="hidden"], [type="checkbox"], [type="radio"]), select, textarea),
+.ws-pagina :where(.form-control, .form-select),
+.form-control,
+.form-select { border-radius: 12px; }
+
+.ws-campo .input-group > :where(input, select) { border-radius: 12px 0 0 12px; }
+.input-group > .input-group-text:last-child { border-radius: 0 12px 12px 0; }
+
+/* ---------- Botones redondos ---------- */
+
+.btn:not(.btn-close) { border-radius: 999px; }
+.ws-btn { padding-left: 22px; padding-right: 22px; }
+
+/* Confirmar / agregar / guardar: verde relleno */
+.btn-ws {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--ws-green);
+    --bs-btn-border-color: var(--ws-green);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--ws-green-active);
+    --bs-btn-hover-border-color: var(--ws-green-active);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #0f2a21;
+    --bs-btn-active-border-color: #0f2a21;
+}
+
+/* Cancelar: rojo relleno */
+.btn-cancelar {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--ws-alerta);
+    --bs-btn-border-color: var(--ws-alerta);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #912018;
+    --bs-btn-hover-border-color: #912018;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #7a1a14;
+    --bs-btn-active-border-color: #7a1a14;
+    --bs-btn-focus-shadow-rgb: 180, 35, 24;
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--ws-alerta);
+    --bs-btn-disabled-border-color: var(--ws-alerta);
+}
+
+/* Deshabilitar / eliminar / quitar: rojo con borde */
+.btn-outline-peligro {
+    --bs-btn-color: var(--ws-alerta);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--ws-alerta);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--ws-alerta);
+    --bs-btn-hover-border-color: var(--ws-alerta);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #912018;
+    --bs-btn-active-border-color: #912018;
+    --bs-btn-focus-shadow-rgb: 180, 35, 24;
+    --bs-btn-disabled-color: var(--ws-alerta);
+    --bs-btn-disabled-bg: #fff;
+    --bs-btn-disabled-border-color: var(--ws-alerta);
+}
+
+/* Otras acciones: verde con borde sobre blanco */
+.btn-outline-ws { --bs-btn-bg: #fff; }
+
+/* Volver: gris con borde */
+.ws-pagina .btn-outline-secondary.ws-btn,
+.ws-volver {
+    --bs-btn-color: #3d4541;
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #9aa39e;
+    --bs-btn-hover-color: #111;
+    --bs-btn-hover-bg: #f1f3f0;
+    --bs-btn-hover-border-color: #6b746f;
+}
+
+.ws-volver {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 20px;
+    margin-bottom: 18px;
+    border: 1px solid #9aa39e;
+    border-radius: 999px;
+    background: #fff;
+    color: #3d4541;
+    font-weight: 600;
+}
+.ws-volver:hover,
+.ws-volver:focus-visible { background: #f1f3f0; border-color: #6b746f; color: #111; }
+
+@media (max-width: 575.98px) {
+    .ws-encabezado,
+    .ws-bloque,
+    .ws-pagina--angosta { padding: 18px; }
+    .ws-pagina > .ws-seccion { padding: 14px 18px 10px; }
+    /* Botones de la cabecera a lo ancho, uno bajo otro, sin partir el texto */
+    .ws-encabezado__acciones { width: 100%; flex-direction: column; }
+    .ws-encabezado__acciones .ws-btn { width: 100%; }
+}
+
+/* ==========================================================================
+   15. Barra lateral
+   Ítem activo del mismo color del fondo, con forma de pestaña unida a la página.
+   ========================================================================== */
+
+.sidebar-brand { padding: 1.4rem 1.25rem 1.1rem; }
+.sidebar-brand__marca { display: flex; align-items: center; gap: 12px; }
+
+/* Logo de la PWA, tal cual */
+.sidebar-brand__logo { display: inline-flex; flex: 0 0 auto; }
+
+.sidebar-brand__logo img {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: block;
+}
+
+.sidebar-brand .name { font-size: 1.5rem; margin: 0; }
+
+.sidebar-nav { padding: .5rem 0 .5rem .75rem; gap: 4px; }
+
+/* Hover y activo comparten la forma de pestaña: redondeada a la izquierda
+   y pegada al borde derecho */
+.sidebar-nav .nav-link {
+    border-radius: 999px 0 0 999px;
+    padding: .75rem 1.1rem;
+    margin-right: 0;
+    color: rgba(255, 255, 255, .86);
+    font-size: 1rem;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.sidebar-nav .nav-link:hover,
+.sidebar-nav .nav-link:focus-visible {
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+}
+
+.sidebar-nav .nav-link.active {
+    background: var(--ws-bg);
+    color: var(--ws-green);
+    font-weight: 700;
+}
+
+.sidebar-nav .nav-link.active i { opacity: 1; color: var(--ws-green); }
+
+/* Tarjetas inferiores (alertas, instalar): botón del mismo gris del ítem activo */
+.pwa-install-card { border-radius: var(--ws-radio-sm); }
+.pwa-install-card .btn-light {
+    --bs-btn-bg: var(--ws-bg);
+    --bs-btn-border-color: var(--ws-bg);
+    --bs-btn-hover-bg: #fff;
+    --bs-btn-hover-border-color: #fff;
+    --bs-btn-color: var(--ws-green);
+    --bs-btn-hover-color: var(--ws-green);
+}
+
+/* En el menú deslizable del celular la pestaña no toca ningún borde */
+@media (max-width: 991.98px) {
+    .sidebar-nav { padding-right: .75rem; }
+    .sidebar-nav .nav-link { border-radius: 999px; }
+}
+
+/* ==========================================================================
+   16. Barra superior
+   Sin franja blanca: toma el gris del fondo. La campana, "Mi cuenta" y el
+   botón de menú (celular) son cápsulas blancas que resaltan sobre el gris.
+   ========================================================================== */
+
+.topbar {
+    background: var(--ws-bg);
+    border-bottom: 0;
+    min-height: 72px;
+}
+
+.topbar .page-title { font-size: 1.05rem; color: var(--ws-suave); }
+
+.topbar .btn {
+    --bs-btn-color: var(--ws-texto);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--ws-borde);
+    --bs-btn-hover-color: var(--ws-green);
+    --bs-btn-hover-bg: #fff;
+    --bs-btn-hover-border-color: var(--ws-green);
+    --bs-btn-active-color: var(--ws-green);
+    --bs-btn-active-bg: #f1f3f0;
+    --bs-btn-active-border-color: var(--ws-green);
+    border: 1px solid var(--ws-borde) !important;
+    border-radius: 999px;
+    min-height: 44px;
+    padding: 6px 16px;
+    box-shadow: var(--ws-sombra);
+}
+
+/* Campana y menú: botón redondo */
+#notifications-center-btn,
+.topbar .btn.d-lg-none {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+}
+
+#notifications-badge { border: 2px solid #fff; }
+
+/* En celular "Mi cuenta" muestra solo el ícono: también va redondo */
+@media (max-width: 767.98px) {
+    .topbar .dropdown > .btn { width: 44px; padding: 0; justify-content: center; }
+}
+
+/* Nombre de la sección centrado en la barra superior */
+.topbar { position: sticky; }
+.topbar .page-title {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 45%;
+    text-align: center;
+    pointer-events: none;
+}
+#notifications-center-btn { margin-left: auto; }
+/* En celular deja espacio libre a ambos lados para no tocar los botones */
+@media (max-width: 767.98px) {
+    .topbar .page-title { max-width: calc(100% - 250px); font-size: .95rem; }
+}
+
+/* ==========================================================================
+   17. Aviso de modo sin conexión (amarillo, redondeado)
+   ========================================================================== */
+.ws-offline {
+    margin: 1rem 1rem 0;
+    padding: .85rem 1rem;
+    background: #fff4c2;
+    border: 1px solid #f0d77a;
+    border-radius: var(--ws-radio);
+    color: #3d3200;
+    box-shadow: var(--ws-sombra);
+}
+.ws-offline[hidden] { display: none; }
+.ws-offline__contenido {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+}
+.ws-offline__icono {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #ffe27a;
+    font-size: 1.25rem;
+}
+.ws-offline__texto { flex: 1 1 auto; font-size: .95rem; line-height: 1.4; }
+.ws-offline__texto strong { font-size: 1rem; margin-bottom: 2px; }
+.ws-offline__boton {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: .45rem 1.1rem;
+    background: #fff;
+    border: 1px solid #d9bf55;
+    color: #3d3200;
+    font-weight: 600;
+}
+.ws-offline__boton:hover,
+.ws-offline__boton:focus-visible { background: #ffe27a; border-color: #c9a92f; color: #3d3200; }
+
+@media (min-width: 768px) {
+    .ws-offline { margin: 1.25rem 1.75rem 0; }
+}
+@media (max-width: 767.98px) {
+    .ws-offline__contenido { flex-wrap: wrap; }
+    .ws-offline__texto { flex-basis: calc(100% - 60px); }
+    .ws-offline__boton { width: 100%; }
+}
+
+/* Aviso dentro de la página cuando se ve la copia guardada (mismo amarillo que el aviso superior) */
+.ws-aviso.ws-aviso--offline {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    background: #fff4c2;
+    border: 1px solid #f0d77a;
+    border-radius: var(--ws-radio);
+    color: #3d3200;
+    font-weight: 600;
+    box-shadow: var(--ws-sombra);
+}
+.ws-aviso--offline .bi { font-size: 1.2rem; flex: 0 0 auto; }
+
+/* ==========================================================================
+   18. Menú "Mi cuenta"
+   ========================================================================== */
+.dropdown-menu.ws-cuenta {
+    min-width: 270px;
+    max-width: calc(100vw - 2rem);
+    margin-top: .5rem !important;
+    padding: .5rem;
+    background: #fff;
+    border: 1px solid var(--ws-borde);
+    border-radius: var(--ws-radio);
+    box-shadow: 0 12px 32px rgba(23, 61, 48, .14);
+    color: var(--ws-texto);
+}
+.ws-cuenta__usuario {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .6rem .6rem .5rem;
+}
+.ws-cuenta__avatar {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--ws-bg);
+    color: var(--ws-green);
+    font-size: 1.35rem;
+}
+.ws-cuenta__datos { display: flex; flex-direction: column; min-width: 0; }
+.ws-cuenta__nombre { font-weight: 700; line-height: 1.25; }
+.ws-cuenta__correo {
+    color: var(--ws-suave);
+    font-size: .875rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ws-cuenta .dropdown-divider { margin: .35rem .25rem; border-color: var(--ws-borde); }
+.ws-cuenta .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    min-height: 44px;
+    padding: .5rem .75rem;
+    border-radius: 999px;
+    font-weight: 600;
+}
+.ws-cuenta .ws-cuenta__salir { color: var(--ws-alerta); }
+.ws-cuenta .ws-cuenta__salir:hover,
+.ws-cuenta .ws-cuenta__salir:focus-visible { background: #fdecea; color: var(--ws-alerta); }
+
+/* Barra lateral en una sola columna: con zoom o pantallas bajas (tablet)
+   los ítems no se reparten en columnas; toda la barra se desplaza hacia abajo. */
+.sidebar-inner {
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .25) transparent;
+}
+.sidebar-inner > * { flex-shrink: 0; }
+.sidebar-nav {
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
+    overflow: visible;
+}
+
+/* ==========================================================================
+   19. Pantallas anchas: el contenido queda centrado
+   En monitores grandes o ultra anchos el contenido no se pega a la izquierda.
+   ========================================================================== */
+.ws-pagina { margin-left: auto; margin-right: auto; }
+
+/* El aviso de sin conexión se alinea con el mismo ancho del contenido */
+.ws-offline {
+    margin-left: max(1rem, calc((100% - 1400px) / 2));
+    margin-right: max(1rem, calc((100% - 1400px) / 2));
+}
+@media (min-width: 768px) {
+    .ws-offline {
+        margin-left: max(1.75rem, calc((100% - 1400px) / 2));
+        margin-right: max(1.75rem, calc((100% - 1400px) / 2));
+    }
+}
+
+/* ==========================================================================
+   20. Inicio de sesión (antes con estilos propios dentro de inifunc.html)
+   Mismas formas redondas que el resto de la aplicación.
+   ========================================================================== */
+body.auth-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    padding: 1rem;
+    padding-top: calc(1rem + env(safe-area-inset-top, 0));
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0));
+    background: var(--ws-bg);
+    color: var(--ws-texto);
+}
+
+.card.auth-card {
+    width: 100%;
+    max-width: 440px;
+    --bs-card-bg: #fff;
+    border: 1px solid var(--ws-borde);
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 12px 36px rgba(23, 61, 48, .10);
+}
+
+.auth-head {
+    background: var(--ws-green);
+    color: #fff;
+    padding: 1.5rem 1.75rem;
+    border-radius: 0; /* arriba la redondea la tarjeta; abajo queda plana */
+}
+.auth-head .brand { font-size: 1.6rem; font-weight: 700; line-height: 1; margin: 0; }
+
+.auth-card .form-control { border-color: #b9c2bb; border-radius: 14px; }
+.auth-card .form-control:focus {
+    border-color: var(--ws-green);
+    box-shadow: 0 0 0 .2rem rgba(23, 61, 48, .15);
+}
+
+/* Contraseña + botón del ojo: una sola pieza redondeada */
+.auth-card .input-group > .form-control { border-radius: 14px 0 0 14px; }
+.auth-card .input-group > .btn {
+    border-radius: 0 14px 14px 0;
+    border-color: #b9c2bb;
+    color: var(--ws-suave);
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+.auth-card .input-group > .btn:hover { background: var(--ws-bg); color: var(--ws-green); }
+
+.auth-card .btn-ws.btn-lg { min-height: 52px; font-weight: 600; }
+.auth-card .alert { border-radius: 14px; }
+
+/* Botón de instalar: gris con borde, en cápsula */
+.auth-instalar {
+    min-height: 44px;
+    border-color: #b9c2bb;
+    color: var(--ws-texto);
+    background: #fff;
+}
+.auth-instalar:hover { background: var(--ws-bg); border-color: #9aa59d; color: var(--ws-texto); }
+
+/* Aviso de sin conexión en el inicio de sesión (mismo amarillo de la app) */
+#login-offline-notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 1.25rem 1.5rem 0;
+    padding: .85rem 1rem;
+    border: 1px solid #f0d77a;
+    border-radius: var(--ws-radio);
+    background: #fff4c2;
+    color: #3d3200;
+}
+#login-offline-notice[hidden] { display: none !important; }
+.login-offline-icon {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #ffe27a;
+    font-weight: 800;
+}
+.login-offline-copy { display: grid; gap: 3px; line-height: 1.45; }
+.login-offline-copy span { font-size: .875rem; }
+
+body.auth-body.modo-offline [data-solo-online] { opacity: .5; cursor: not-allowed; }
+/* Error de credenciales: sin viñeta de lista */
+.auth-card .alert ul { list-style: none; margin: 0; padding: 0; }
+
+/* ==========================================================================
+   21. Título de la página a la izquierda, sin cápsula
+   ========================================================================== */
+.topbar .page-title {
+    position: static;
+    transform: none;
+    max-width: none;
+    min-width: 0;
+    text-align: left;
+    color: var(--ws-texto);
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+@media (max-width: 767.98px) {
+    .topbar .page-title { max-width: none; font-size: 1rem; }
+}
+
+/* ==========================================================================
+   22. Raciones: botón "Agregar otro alimento" al final de la lista
+   ========================================================================== */
+.ws-detalle__agregar { display: flex; justify-content: flex-start; margin-top: 4px; }
+@media (max-width: 767.98px) {
+    .ws-detalle__agregar .ws-btn { width: 100%; }
+}
+/* Cabecera de tabla con un botón: título y botón a la misma altura */
+.ws-bloque > .ws-bloque__cabecera:has(> .ws-btn) { align-items: center; }
+
+/* Tablas agrupadas (activos / deshabilitados): mismas columnas en ambas */
+@media (min-width: 768px) {
+    .ws-tabla--grupo { table-layout: fixed; width: 100%; }
+    .ws-tabla--grupo th:nth-child(1) { width: 40%; }
+    .ws-tabla--grupo th:nth-child(2),
+    .ws-tabla--grupo th:nth-child(3) { width: 20%; }
+    .ws-tabla--grupo th:nth-child(4) { width: 20%; }
+}
+
+/* ==========================================================================
+   23. Mensajes de éxito, error y aviso (django.contrib.messages)
+   Tarjetas redondeadas con ícono, alineadas con el contenido.
+   Verde = éxito · Rojo = error · Amarillo = aviso · Blanco = información.
+   ========================================================================== */
+.ws-mensajes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 1rem max(1rem, calc((100% - 1400px) / 2)) 0;
+}
+@media (min-width: 768px) {
+    .ws-mensajes { margin: 1.25rem max(1.75rem, calc((100% - 1400px) / 2)) 0; }
+}
+
+.ws-mensaje.alert,
+.ws-mensaje {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 12px 52px 12px 14px;
+    border: 1px solid var(--ws-borde);
+    border-left-width: 1px;
+    border-radius: var(--ws-radio);
+    background: #fff;
+    color: var(--ws-texto);
+    font-weight: 500;
+    box-shadow: var(--ws-sombra);
+    position: relative;
+}
+.ws-mensaje__icono {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    background: var(--ws-bg);
+    color: var(--ws-suave);
+}
+.ws-mensaje__texto { flex: 1 1 auto; line-height: 1.45; }
+.ws-mensaje .btn-close {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    padding: .6rem;
+    border-radius: 50%;
+}
+
+.ws-mensaje.ws-mensaje--exito { background: #e9f4ee; border-color: #b9dcc7; color: #0f3a26; }
+.ws-mensaje--exito .ws-mensaje__icono { background: #cfe8d9; color: var(--ws-green); }
+
+.ws-mensaje.ws-mensaje--error { background: #fdecea; border-color: #f3c2bc; color: #7a1a10; }
+.ws-mensaje--error .ws-mensaje__icono { background: #f9d3ce; color: var(--ws-alerta); }
+
+.ws-mensaje.ws-mensaje--aviso { background: #fff4c2; border-color: #f0d77a; color: #3d3200; }
+.ws-mensaje--aviso .ws-mensaje__icono { background: #ffe27a; color: #3d3200; }
+
+/* Formulario que ocupa todo el ancho del contenido (p. ej. Registrar alimento) */
+.ws-pagina--angosta.ws-form--ancho { max-width: none; }
+
+/* =========================================================================
+   24 — Tipo de movimiento de insumos (Uso / Ingreso) como etiqueta
+   ========================================================================= */
+.ws-tipo-mov {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 12px; border-radius: 999px;
+  font-size: .85rem; font-weight: 600; line-height: 1.5;
+}
+.ws-tipo-mov--uso { background: #fdecea; color: #a12a1f; }
+.ws-tipo-mov--ingreso { background: #e9f4ee; color: #1d5b3a; }
+
+/* =========================================================================
+   25 — Reportes ordenados
+   Pestañas como barra de cápsulas, cifras sin raya superior, filtros dentro
+   de cada sección y etiquetas de estado (Disponible / Sin stock / Deshabilitado).
+   ========================================================================= */
+.ws-pestanas {
+  display: inline-flex; flex-wrap: wrap; gap: 0;
+  padding: 0; margin: 0 0 20px; overflow: hidden;
+  background: #fff; border-radius: 999px; box-shadow: var(--ws-sombra);
+}
+.ws-pestanas a {
+  min-height: 46px; padding: 10px 20px;
+  border: 0; border-radius: 999px; font-weight: 600;
+  color: var(--ws-texto); background: transparent;
+}
+.ws-pestanas a:hover { background: #eef3f0; color: var(--ws-green); }
+.ws-pestanas a[aria-current="page"] { background: var(--ws-green); color: #fff; }
+
+.ws-cifra { border-top: 1px solid var(--ws-borde); }
+
+.ws-filtros.ws-filtros--seccion {
+  background: transparent; box-shadow: none; border: 0;
+  padding: 0; margin: 0 0 14px;
+}
+
+.ws-etiqueta {
+  display: inline-flex; align-items: center;
+  padding: 3px 12px; border-radius: 999px;
+  font-size: .85rem; font-weight: 600; line-height: 1.5;
+}
+.ws-etiqueta--verde { background: #e9f4ee; color: #1d5b3a; }
+.ws-etiqueta--rojo  { background: #fdecea; color: #a12a1f; }
+.ws-etiqueta--gris  { background: #eceeed; color: #5b625e; }
+.ws-etiqueta--amarillo { background: #fff4c2; color: #6b5200; gap: 6px; }
+
+@media (max-width: 767.98px) {
+  /* Cifras en 2 x 2 para no ocupar toda la pantalla */
+  .ws-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ws-cifra { padding: 14px; }
+  .ws-cifra__valor { font-size: 1.75rem; }
+  .ws-cifra__detalle { font-size: .8rem; }
+  /* Pestañas: una sola fila de cápsulas que se desliza hacia los lados */
+  .ws-pestanas {
+    display: flex; flex-wrap: nowrap; max-width: 100%;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ws-pestanas::-webkit-scrollbar { display: none; }
+  .ws-pestanas li { flex: 0 0 auto; scroll-snap-align: start; }
+  .ws-pestanas a { flex: 0 0 auto; white-space: nowrap; }
+}
+
+/* =========================================================================
+   26 — Permisos por inventario (Registrar / editar funcionario)
+   Una fila por módulo y los permisos como cápsulas que se marcan.
+   ========================================================================= */
+.ws-permisos {
+  border: 1px solid var(--ws-borde); border-radius: var(--ws-radio-sm);
+  overflow: hidden; margin-bottom: 8px;
+}
+.ws-permisos__fila {
+  display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap;
+  margin: 0; padding: 14px 18px; border: 0; min-width: 0;
+}
+.ws-permisos__fila + .ws-permisos__fila { border-top: 1px solid var(--ws-borde); }
+.ws-permisos__fila:nth-child(even) { background: #fafbfa; }
+.ws-permisos__modulo {
+  width: 170px; flex: 0 0 170px; margin: 0; padding: 0;
+  font-size: 1rem; font-weight: 700;
+}
+.ws-permisos__cabecera {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; flex-basis: 100%;
+}
+.ws-permisos__cabecera .ws-permisos__modulo { width: auto; flex: 1 1 auto; }
+.ws-permisos__todos {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 14px; border-radius: 999px;
+  border: 1px solid var(--ws-green); background: #fff; color: var(--ws-green);
+  font-weight: 600; font-size: .85rem; line-height: 1.4;
+}
+.ws-permisos__todos:hover { background: #eef3f0; }
+.ws-permisos__todos[aria-pressed="true"] { background: var(--ws-green); color: #fff; }
+.ws-permisos__todos:focus-visible { outline: 3px solid rgba(25, 65, 50, .35); outline-offset: 2px; }
+.ws-permisos__opciones {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px; flex: 1 1 auto; max-width: 720px;
+}
+.ws-permiso span { width: 100%; justify-content: center; }
+
+.ws-permiso { position: relative; margin: 0; cursor: pointer; }
+.ws-permiso input {
+  position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;
+}
+.ws-permiso span {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 38px; padding: 7px 16px; border-radius: 999px;
+  border: 1px solid var(--ws-borde-campo); background: #fff;
+  font-weight: 600; font-size: .92rem; color: var(--ws-texto);
+  transition: background .15s, border-color .15s, color .15s;
+  user-select: none;
+}
+.ws-permiso span .bi { display: none; }
+.ws-permiso:hover span { border-color: var(--ws-green); }
+.ws-permiso input:checked + span { background: var(--ws-green); border-color: var(--ws-green); color: #fff; }
+.ws-permiso input:checked + span .bi { display: inline-block; }
+.ws-permiso input:focus-visible + span { outline: 3px solid rgba(25, 65, 50, .35); outline-offset: 2px; }
+
+@media (max-width: 767.98px) {
+  .ws-permisos__fila { padding: 14px; }
+  .ws-permisos__modulo { width: 100%; flex-basis: 100%; }
+  .ws-permisos__opciones { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .ws-permiso span { width: 100%; justify-content: center; padding: 7px 10px; }
+  .ws-permiso input:checked + span .bi { display: none; }
 }

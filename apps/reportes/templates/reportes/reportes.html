@@ -10,6 +10,8 @@
 {% block content %}
 <div class="ws-pagina">
 
+  {% if not offline_snapshot %}{% include "reportes/_tabs.html" with tab="inventario" %}{% endif %}
+
   <!-- Encabezado -->
   <div class="ws-encabezado">
     <div>
@@ -19,7 +21,7 @@
     {% if not offline_snapshot %}
     <div class="ws-encabezado__acciones">
       <a class="btn btn-outline-ws ws-btn" data-solo-online
-         href="{% url 'reportes:index' %}?alimento_q={{ filtro_alimento|urlencode }}&amp;insumo_q={{ filtro_insumo|urlencode }}&amp;categoria={{ categoria_seleccionada|urlencode }}&amp;export=xlsx">
+         href="{% url 'reportes:index' %}?alimento_q={{ filtro_alimento|urlencode }}&amp;estado={{ estado|urlencode }}&amp;estado_insumos={{ estado_insumos|urlencode }}&amp;insumo_q={{ filtro_insumo|urlencode }}&amp;categoria={{ categoria_seleccionada|urlencode }}&amp;export=xlsx">
         <i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>Exportar Excel
       </a>
     </div>
@@ -27,42 +29,7 @@
   </div>
 
   {% if offline_snapshot %}
-    <p class="ws-aviso">Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
-  {% else %}
-    {% include "reportes/_tabs.html" with tab="inventario" %}
-
-    <!-- Filtros -->
-    <form method="get" class="ws-filtros ws-tarjeta" role="search" data-solo-online>
-      <div class="ws-campo">
-        <label for="reporte-alimento">Buscar alimento</label>
-        <input id="reporte-alimento" type="search" name="alimento_q" value="{{ filtro_alimento }}" class="form-control" placeholder="Nombre del alimento">
-      </div>
-      <div class="ws-campo">
-        <label for="reporte-estado">Estado de los alimentos</label>
-        <select id="reporte-estado" name="estado" class="form-select">
-          <option value="todos" {% if estado == "todos" %}selected{% endif %}>Todos</option>
-          <option value="activos" {% if estado == "activos" %}selected{% endif %}>Activos</option>
-          <option value="inactivos" {% if estado == "inactivos" %}selected{% endif %}>Deshabilitados</option>
-        </select>
-      </div>
-      <div class="ws-campo">
-        <label for="reporte-insumo">Buscar insumo</label>
-        <input id="reporte-insumo" type="search" name="insumo_q" value="{{ filtro_insumo }}" class="form-control" placeholder="Nombre o categoría">
-      </div>
-      <div class="ws-campo">
-        <label for="reporte-categoria">Categoría de insumos</label>
-        <select id="reporte-categoria" name="categoria" class="form-select">
-          <option value="">Todas las categorías</option>
-          {% for categoria in categorias %}
-            <option value="{{ categoria.pk }}" {% if categoria_seleccionada == categoria.pk|stringformat:"s" %}selected{% endif %}>{{ categoria.nombre }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="ws-filtros__botones">
-        <button class="btn btn-ws ws-btn" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>Buscar</button>
-        <a class="btn btn-link ws-btn" href="{% url 'reportes:index' %}">Limpiar búsqueda</a>
-      </div>
-    </form>
+    <p class="ws-aviso ws-aviso--offline"><i class="bi bi-wifi-off" aria-hidden="true"></i>Sin conexión: se muestra la última versión guardada, que podría no estar actualizada.</p>
   {% endif %}
 
   <!-- Resumen -->
@@ -71,15 +38,18 @@
       <p class="ws-cifra__titulo">Alimentos activos</p>
       <strong class="ws-cifra__valor">{{ alimentos_activos }}</strong>
       <span class="ws-cifra__detalle">
-        {% if alimentos_sin_stock %}<span class="ws-alerta">{{ alimentos_sin_stock }} sin stock</span>{% else %}0 sin stock{% endif %}
+        {% if alimentos_stock_bajo %}<span class="ws-alerta">{{ alimentos_stock_bajo }} stock bajo</span>{% else %}0 stock bajo{% endif %}
+        · {% if alimentos_sin_stock %}<span class="ws-alerta">{{ alimentos_sin_stock }} sin stock</span>{% else %}0 sin stock{% endif %}
         · {{ alimentos_inactivos }} deshabilitado{{ alimentos_inactivos|pluralize }}
       </span>
     </article>
     <article class="ws-cifra">
       <p class="ws-cifra__titulo">Insumos registrados</p>
-      <strong class="ws-cifra__valor">{{ insumos|length }}</strong>
+      <strong class="ws-cifra__valor">{{ insumos_registrados }}</strong>
       <span class="ws-cifra__detalle">
-        {% if insumos_sin_stock %}<span class="ws-alerta">{{ insumos_sin_stock }} sin stock</span>{% else %}0 sin stock{% endif %}
+        {% if insumos_stock_bajo %}<span class="ws-alerta">{{ insumos_stock_bajo }} stock bajo</span>{% else %}0 stock bajo{% endif %}
+        · {% if insumos_sin_stock %}<span class="ws-alerta">{{ insumos_sin_stock }} sin stock</span>{% else %}0 sin stock{% endif %}
+        · {{ insumos_inactivos }} deshabilitado{{ insumos_inactivos|pluralize }}
       </span>
     </article>
     <article class="ws-cifra">
@@ -102,26 +72,45 @@
         <p>Alimentos registrados en el sistema y su stock actual.</p>
       </div>
     </div>
+    {% if not offline_snapshot %}
+    <form method="get" class="ws-filtros ws-filtros--seccion" role="search" data-solo-online>
+      <input type="hidden" name="insumo_q" value="{{ filtro_insumo }}">
+      <input type="hidden" name="categoria" value="{{ categoria_seleccionada|default:'' }}">
+      <input type="hidden" name="estado_insumos" value="{{ estado_insumos }}">
+      <div class="ws-campo">
+        <label for="reporte-alimento">Buscar alimento</label>
+        <input id="reporte-alimento" type="search" name="alimento_q" value="{{ filtro_alimento }}" class="form-control" placeholder="Nombre del alimento">
+      </div>
+      <div class="ws-campo">
+        <label for="reporte-estado">Estado</label>
+        <select id="reporte-estado" name="estado" class="form-select">
+          <option value="todos" {% if estado == "todos" %}selected{% endif %}>Todos</option>
+          <option value="activos" {% if estado == "activos" %}selected{% endif %}>Activos</option>
+          <option value="inactivos" {% if estado == "inactivos" %}selected{% endif %}>Deshabilitados</option>
+        </select>
+      </div>
+      <div class="ws-filtros__botones">
+        <button class="btn btn-ws ws-btn" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>Buscar</button>
+        {% if filtro_alimento or estado != "todos" %}
+          <a class="btn btn-link ws-btn" href="?insumo_q={{ filtro_insumo|urlencode }}&amp;categoria={{ categoria_seleccionada|urlencode }}&amp;estado_insumos={{ estado_insumos|urlencode }}">Limpiar</a>
+        {% endif %}
+      </div>
+    </form>
+    {% endif %}
     <div class="ws-tarjeta">
       <table class="ws-tabla">
         <thead>
-          <tr><th scope="col">Nombre</th><th scope="col" class="ws-num">Stock actual (kg)</th><th scope="col">Estado</th></tr>
+          <tr><th scope="col">Nombre</th><th scope="col" class="ws-num">Stock actual</th><th scope="col">Estado</th></tr>
         </thead>
         <tbody>
-          {% for alimento in alimentos %}
+          {% for alimento in alimentos %}{% with est=alimento.estado_reporte %}
             <tr{% if not alimento.estado %} class="ws-inactivo"{% endif %}>
               <td><span class="ws-principal">{{ alimento.nombre }}</span></td>
-              <td class="ws-num" data-label="Stock actual">{{ alimento.stock|floatformat:"-2g" }} <span class="ws-suave">kg</span></td>
+              <td class="ws-num" data-label="Stock actual"><strong>{{ alimento.stock|floatformat:"-2g" }}</strong> <span class="ws-suave">kg</span></td>
               <td data-label="Estado">
-                {% if not alimento.estado %}
-                  <span class="ws-estado ws-estado--inactivo">Deshabilitado</span>
-                {% elif alimento.stock <= 0 %}
-                  <span class="ws-alerta ws-alerta--en-linea">Sin stock</span>
-                {% else %}
-                  <span class="ws-estado">Disponible</span>
-                {% endif %}
+                {% if est == "Deshabilitado" %}<span class="ws-etiqueta ws-etiqueta--gris">Deshabilitado</span>{% elif est == "Sin stock" %}<span class="ws-etiqueta ws-etiqueta--rojo">Sin stock</span>{% elif est == "Stock bajo" %}<span class="ws-etiqueta ws-etiqueta--amarillo"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>Stock bajo</span>{% else %}<span class="ws-etiqueta ws-etiqueta--verde">Disponible</span>{% endif %}
               </td>
-            </tr>
+            </tr>{% endwith %}
           {% empty %}
             <tr class="ws-vacio"><td colspan="3">No hay alimentos para la búsqueda realizada.</td></tr>
           {% endfor %}
@@ -138,25 +127,54 @@
         <p>Repuestos, lubricantes y materiales para maquinaria.</p>
       </div>
     </div>
+    {% if not offline_snapshot %}
+    <form method="get" class="ws-filtros ws-filtros--seccion" role="search" data-solo-online>
+      <input type="hidden" name="alimento_q" value="{{ filtro_alimento }}">
+      <input type="hidden" name="estado" value="{{ estado }}">
+      <div class="ws-campo">
+        <label for="reporte-insumo">Buscar insumo</label>
+        <input id="reporte-insumo" type="search" name="insumo_q" value="{{ filtro_insumo }}" class="form-control" placeholder="Nombre o categoría">
+      </div>
+      <div class="ws-campo">
+        <label for="reporte-categoria">Categoría</label>
+        <select id="reporte-categoria" name="categoria" class="form-select">
+          <option value="">Todas las categorías</option>
+          {% for categoria in categorias %}
+            <option value="{{ categoria.pk }}" {% if categoria_seleccionada == categoria.pk|stringformat:"s" %}selected{% endif %}>{{ categoria.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="ws-campo">
+        <label for="reporte-estado-insumos">Estado</label>
+        <select id="reporte-estado-insumos" name="estado_insumos" class="form-select">
+          <option value="todos" {% if estado_insumos == "todos" %}selected{% endif %}>Todos</option>
+          <option value="activos" {% if estado_insumos == "activos" %}selected{% endif %}>Activos</option>
+          <option value="inactivos" {% if estado_insumos == "inactivos" %}selected{% endif %}>Deshabilitados</option>
+        </select>
+      </div>
+      <div class="ws-filtros__botones">
+        <button class="btn btn-ws ws-btn" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>Buscar</button>
+        {% if filtro_insumo or categoria_seleccionada or estado_insumos != "todos" %}
+          <a class="btn btn-link ws-btn" href="?alimento_q={{ filtro_alimento|urlencode }}&amp;estado={{ estado|urlencode }}">Limpiar</a>
+        {% endif %}
+      </div>
+    </form>
+    {% endif %}
     <div class="ws-tarjeta">
       <table class="ws-tabla">
         <thead>
           <tr><th scope="col">Nombre</th><th scope="col">Categoría</th><th scope="col" class="ws-num">Stock actual</th><th scope="col">Estado</th></tr>
         </thead>
         <tbody>
-          {% for insumo in insumos %}
-            <tr>
+          {% for insumo in insumos %}{% with est=insumo.estado_reporte %}
+            <tr{% if est == "Deshabilitado" %} class="ws-inactivo"{% endif %}>
               <td><span class="ws-principal">{{ insumo.nombre }}</span></td>
               <td data-label="Categoría">{{ insumo.categoria.nombre|default:"Sin categoría" }}</td>
-              <td class="ws-num" data-label="Stock actual"><strong>{{ insumo.cantidad }}</strong> <span class="ws-suave">{{ insumo.get_unidad_display }}</span></td>
+              <td class="ws-num" data-label="Stock actual"><strong>{{ insumo.cantidad|floatformat:"-2g" }}</strong> <span class="ws-suave">{{ insumo.get_unidad_display }}</span></td>
               <td data-label="Estado">
-                {% if insumo.cantidad == 0 %}
-                  <span class="ws-alerta ws-alerta--en-linea">Sin stock</span>
-                {% else %}
-                  <span class="ws-estado">Disponible</span>
-                {% endif %}
+                {% if est == "Deshabilitado" %}<span class="ws-etiqueta ws-etiqueta--gris">Deshabilitado</span>{% elif est == "Sin stock" %}<span class="ws-etiqueta ws-etiqueta--rojo">Sin stock</span>{% elif est == "Stock bajo" %}<span class="ws-etiqueta ws-etiqueta--amarillo"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>Stock bajo</span>{% else %}<span class="ws-etiqueta ws-etiqueta--verde">Disponible</span>{% endif %}
               </td>
-            </tr>
+            </tr>{% endwith %}
           {% empty %}
             <tr class="ws-vacio"><td colspan="4">No hay insumos para la búsqueda realizada.</td></tr>
           {% endfor %}
