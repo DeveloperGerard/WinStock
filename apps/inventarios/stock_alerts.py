@@ -1,13 +1,15 @@
 import json
 import logging
+from contextlib import contextmanager
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.mail import send_mail
+from django.core.mail import get_connection, send_mail
 from django.db.models import F, Q
 
 from .models import Notificacion, PermisoInventario, PushSubscription
+from .formato import cantidad as fmt_cantidad
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +48,43 @@ def email_configurado():
     )
 
 
-def _enviar_email_stock(usuario, *, nombre, cantidad, minimo, unidad, url, agotado=False):
+@contextmanager
+def _conexion_correo():
+    """Abre UNA sola conexión SMTP para todos los correos de un mismo aviso.
+
+    Antes cada correo abría su propia conexión (iniciar sesión y cifrar cada
+    vez), lo que hacía lento guardar cuando había varios destinatarios.
+    Entrega:
+      - None  si SMTP no está configurado (cada envío solo deja el aviso en el log);
+      - False si el servidor no respondió (se omiten los correos de este aviso);
+      - la conexión abierta, que se cierra sola al terminar.
+    El tiempo máximo de espera lo define EMAIL_TIMEOUT en settings.
+    """
+    if not email_configurado():
+        yield None
+        return
+    conexion = get_connection(fail_silently=False)
+    try:
+        conexion.open()
+    except Exception:
+        logger.exception("No se pudo conectar con el servidor de correo; se omiten los correos de este aviso.")
+        yield False
+        return
+    try:
+        yield conexion
+    finally:
+        try:
+            conexion.close()
+        except Exception:
+            logger.warning("No se pudo cerrar la conexión con el servidor de correo.")
+
+
+def _con_conexion(conexion):
+    """Argumento extra para reutilizar la conexión abierta, si la hay."""
+    return {"connection": conexion} if conexion else {}
+
+
+def _enviar_email_stock(usuario, *, nombre, cantidad, minimo, unidad, url, agotado=False, connection=None):
     """Envía un aviso al correo del usuario autorizado para el inventario."""
     destinatario = (getattr(usuario, "email", "") or "").strip()
     if not destinatario:
@@ -68,9 +106,9 @@ def _enviar_email_stock(usuario, *, nombre, cantidad, minimo, unidad, url, agota
         if agotado
         else f"El inventario de {nombre} ha llegado a su stock mínimo o está por debajo."
     )
-    detalle_stock = f"Stock disponible: {cantidad} {unidad}"
+    detalle_stock = f"Stock disponible: {fmt_cantidad(cantidad)} {unidad}"
     if not agotado:
-        detalle_stock += f"\nStock mínimo: {minimo} {unidad}"
+        detalle_stock += f"\nStock mínimo: {fmt_cantidad(minimo)} {unidad}"
     mensaje = f"""Hola {usuario.get_full_name() or usuario.get_username()},
 
 {detalle}
@@ -86,13 +124,14 @@ Este es un aviso automático de WinStock."""
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[destinatario],
             fail_silently=False,
+            connection=connection,
         ))
     except Exception:
         logger.exception("No se pudo enviar el correo de stock bajo a %s.", destinatario)
         return False
 
 
-def _enviar_email_alerta(usuario, *, asunto, mensaje, url):
+def _enviar_email_alerta(usuario, *, asunto, mensaje, url, connection=None):
     destinatario = (getattr(usuario, "email", "") or "").strip()
     if not destinatario:
         logger.info("Se omitió correo de alerta: el usuario %s no tiene email.", usuario.pk)
@@ -117,6 +156,7 @@ Este es un aviso automático de WinStock."""
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[destinatario],
             fail_silently=False,
+            connection=connection,
         ))
     except Exception:
         logger.exception("No se pudo enviar el correo de alerta a %s.", destinatario)
@@ -182,22 +222,15 @@ def _usuarios_con_acceso(clave_inventario):
 
 
 def notificar_stock_bajo(*, clave_inventario, nombre, cantidad, minimo, unidad, url):
-    """Notifica por push y correo a usuarios autorizados para el inventario afectado."""
-    usuarios = list(_usuarios_con_acceso(clave_inventario))
-    correos_enviados = 0
-    for usuario in usuarios:
-        correos_enviados += int(_enviar_email_stock(
-            usuario,
-            nombre=nombre,
-            cantidad=cantidad,
-            minimo=minimo,
-            unidad=unidad,
-            url=url,
-        ))
+    """Notifica a los usuarios autorizados para el inventario afectado.
 
+    Orden: campana (interna) y push primero, porque son inmediatos; el correo al
+    final, porque es el más lento y no debe retrasar los otros avisos.
+    """
+    usuarios = list(_usuarios_con_acceso(clave_inventario))
     payload = {
         "title": f"Stock bajo: {nombre}",
-        "body": f"Quedan {cantidad} {unidad}. Mínimo configurado: {minimo} {unidad}.",
+        "body": f"Quedan {fmt_cantidad(cantidad)} {unidad}. Mínimo configurado: {fmt_cantidad(minimo)} {unidad}.",
         "url": url,
         "tag": f"stock-bajo-{clave_inventario}-{nombre}",
     }
@@ -217,6 +250,22 @@ def notificar_stock_bajo(*, clave_inventario, nombre, cantidad, minimo, unidad, 
     suscripciones = PushSubscription.objects.filter(usuario__in=usuarios)
     for suscripcion in suscripciones.iterator():
         total += int(_enviar_a_suscripcion(suscripcion, payload))
+
+    # El correo va al final: es el envío más lento.
+    correos_enviados = 0
+    with _conexion_correo() as conexion:
+        if conexion is not False:
+            for usuario in usuarios:
+                correos_enviados += int(_enviar_email_stock(
+                    usuario,
+                    nombre=nombre,
+                    cantidad=cantidad,
+                    minimo=minimo,
+                    unidad=unidad,
+                    url=url,
+                    **_con_conexion(conexion),
+                ))
+
     logger.info(
         "Alerta de stock bajo para %s: %s correo(s) enviados y %s notificación(es) push enviadas.",
         nombre,
@@ -227,20 +276,8 @@ def notificar_stock_bajo(*, clave_inventario, nombre, cantidad, minimo, unidad, 
 
 
 def notificar_stock_agotado(*, clave_inventario, nombre, cantidad, unidad, url):
-    """Notifica por push y correo cuando un producto llega a stock cero."""
+    """Notifica cuando un producto llega a stock cero (campana, push y al final correo)."""
     usuarios = list(_usuarios_con_acceso(clave_inventario))
-    correos_enviados = 0
-    for usuario in usuarios:
-        correos_enviados += int(_enviar_email_stock(
-            usuario,
-            nombre=nombre,
-            cantidad=cantidad,
-            minimo=0,
-            unidad=unidad,
-            url=url,
-            agotado=True,
-        ))
-
     payload = {
         "title": f"Stock agotado: {nombre}",
         "body": f"{nombre} llegó a 0 {unidad}.",
@@ -262,6 +299,23 @@ def notificar_stock_agotado(*, clave_inventario, nombre, cantidad, unidad, url):
     suscripciones = PushSubscription.objects.filter(usuario__in=usuarios)
     for suscripcion in suscripciones.iterator():
         total += int(_enviar_a_suscripcion(suscripcion, payload))
+
+    # El correo va al final: es el envío más lento.
+    correos_enviados = 0
+    with _conexion_correo() as conexion:
+        if conexion is not False:
+            for usuario in usuarios:
+                correos_enviados += int(_enviar_email_stock(
+                    usuario,
+                    nombre=nombre,
+                    cantidad=cantidad,
+                    minimo=0,
+                    unidad=unidad,
+                    url=url,
+                    agotado=True,
+                    **_con_conexion(conexion),
+                ))
+
     logger.info(
         "Alerta de stock agotado para %s: %s correo(s) enviados y %s notificación(es) push enviadas.",
         nombre,
@@ -272,7 +326,7 @@ def notificar_stock_agotado(*, clave_inventario, nombre, cantidad, unidad, url):
 
 
 def notificar_deshabilitacion(*, clave_inventario, tipo, nombre, objeto_id, url):
-    """Notifica por banco, correo y push cuando se deshabilita un elemento."""
+    """Notifica cuando se deshabilita un elemento (campana, push y al final correo)."""
     titulo = f"{tipo} deshabilitado: {nombre}"
     mensaje = f"El {tipo.lower()} {nombre} fue deshabilitado."
     usuarios = list(_usuarios_con_acceso(clave_inventario))
@@ -288,10 +342,6 @@ def notificar_deshabilitacion(*, clave_inventario, tipo, nombre, objeto_id, url)
             for usuario in usuarios
         ])
 
-    correos_enviados = sum(
-        int(_enviar_email_alerta(usuario, asunto=titulo, mensaje=mensaje, url=url))
-        for usuario in usuarios
-    )
     payload = {
         "title": titulo,
         "body": mensaje,
@@ -302,6 +352,16 @@ def notificar_deshabilitacion(*, clave_inventario, tipo, nombre, objeto_id, url)
         int(_enviar_a_suscripcion(suscripcion, payload))
         for suscripcion in PushSubscription.objects.filter(usuario__in=usuarios).iterator()
     )
+    correos_enviados = 0
+    with _conexion_correo() as conexion:
+        if conexion is not False:
+            correos_enviados = sum(
+                int(_enviar_email_alerta(
+                    usuario, asunto=titulo, mensaje=mensaje, url=url,
+                    **_con_conexion(conexion),
+                ))
+                for usuario in usuarios
+            )
     logger.info(
         "Aviso de deshabilitación de %s: %s correo(s) y %s push enviados.",
         nombre,
