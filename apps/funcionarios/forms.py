@@ -63,6 +63,10 @@ class RegistroForm(UserCreationForm):
 class InventariosMixin:
     """Permisos de lectura y escritura para cada inventario."""
 
+    # Inventarios que solo se consultan (no tienen formularios para agregar,
+    # modificar ni eliminar): ahí solo se ofrece el permiso de lectura.
+    SOLO_LECTURA = {"reportes"}
+
     def _agregar_campo_inventarios(self):
         self.configuracion_inventarios = []
         acciones = (
@@ -73,8 +77,9 @@ class InventariosMixin:
         )
         for inventario in Inventario.objects.all():
             nombre_campo = f"permisos_{inventario.pk}"
+            opciones = acciones[:1] if inventario.clave in self.SOLO_LECTURA else acciones
             campo = forms.MultipleChoiceField(
-                choices=acciones,
+                choices=opciones,
                 required=False,
                 widget=forms.CheckboxSelectMultiple,
                 label=inventario.nombre,

@@ -38,9 +38,13 @@
         <div class="ws-permisos__fila" role="group" aria-labelledby="permiso-mod-{{ forloop.counter }}">
           <div class="ws-permisos__cabecera">
             <p class="ws-permisos__modulo" id="permiso-mod-{{ forloop.counter }}">{{ configuracion.inventario.nombre }}</p>
+            {% if configuracion.campo.field.choices|length > 1 %}
             <button type="button" class="ws-permisos__todos" aria-pressed="false">
               <i class="bi bi-check2-all" aria-hidden="true"></i>Todos
             </button>
+            {% else %}
+            <span class="ws-suave small">Solo consulta</span>
+            {% endif %}
           </div>
           <div class="ws-permisos__opciones">
             {% for check in configuracion.campo %}
